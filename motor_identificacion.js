@@ -1,0 +1,258 @@
+window.SetasMotor = (function () {
+  let session = null;
+  let modelConfig = null;
+  let speciesList = [];
+  let byModelIndex = new Map();
+  let bySciLower = new Map();
+
+  async function cargarDatos() {
+    if (speciesList.length > 0) return speciesList;
+    const [cfgResp, setasResp] = await Promise.all([
+      fetch('./data/model_config.json'),
+      fetch('./data/setas.json'),
+    ]);
+    modelConfig = await cfgResp.json();
+    speciesList = await setasResp.json();
+    byModelIndex = new Map();
+    bySciLower = new Map();
+    for (const s of speciesList) {
+      const idxs = Array.isArray(s.ms) ? s.ms : (s.m !== null && s.m !== undefined ? [s.m] : []);
+      for (const idx of idxs) {
+        byModelIndex.set(idx, s);
+      }
+      bySciLower.set(s.sci.toLowerCase(), s);
+    }
+    return speciesList;
+  }
+
+  async function cargarModelo(onProgress) {
+    if (session) return session;
+    if (typeof ort === 'undefined') {
+      throw new Error('ONNX Runtime Web no se ha cargado correctamente.');
+    }
+
+    onProgress && onProgress(10, 'stepModelDownload');
+    ort.env.wasm.wasmPaths = new URL('./vendor/ort/', window.location.href).href;
+    ort.env.wasm.numThreads = 1;
+    ort.env.wasm.simd = true;
+
+    const resp = await fetch('./data/modelo_setas.onnx');
+    if (!resp.ok) throw new Error('No se pudo cargar modelo_setas.onnx');
+
+    const total = Number(resp.headers.get('content-length') || 0);
+    let modelBuffer;
+
+    if (resp.body && total > 0) {
+      const reader = resp.body.getReader();
+      const chunks = [];
+      let loaded = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        loaded += value.length;
+        const pct = 10 + Math.round((loaded / total) * 65);
+        onProgress && onProgress(pct, 'stepModelDownload');
+      }
+      modelBuffer = new Uint8Array(loaded);
+      let offset = 0;
+      for (const ch of chunks) {
+        modelBuffer.set(ch, offset);
+        offset += ch.length;
+      }
+    } else {
+      modelBuffer = new Uint8Array(await resp.arrayBuffer());
+    }
+
+    onProgress && onProgress(82, 'stepModelInit');
+    session = await ort.InferenceSession.create(modelBuffer, {
+      executionProviders: ['wasm'],
+      graphOptimizationLevel: 'all',
+    });
+    onProgress && onProgress(100, 'stepModelReady');
+    return session;
+  }
+
+  function preprocesarImagen(imgEl) {
+    const [, H, W] = modelConfig.input_size || [3, 384, 384];
+    const mean = modelConfig.mean || [0.5, 0.5, 0.5];
+    const std = modelConfig.std || [0.5, 0.5, 0.5];
+
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(imgEl, 0, 0, W, H);
+
+    const rgba = ctx.getImageData(0, 0, W, H).data;
+    const area = W * H;
+    const floatData = new Float32Array(3 * area);
+
+    for (let i = 0; i < area; i++) {
+      const p = i * 4;
+      floatData[i] = (rgba[p] / 255.0 - mean[0]) / std[0];
+      floatData[area + i] = (rgba[p + 1] / 255.0 - mean[1]) / std[1];
+      floatData[2 * area + i] = (rgba[p + 2] / 255.0 - mean[2]) / std[2];
+    }
+
+    return new ort.Tensor('float32', floatData, [1, 3, H, W]);
+  }
+
+  function softmax(logits) {
+    let maxVal = -Infinity;
+    for (let i = 0; i < logits.length; i++) {
+      if (logits[i] > maxVal) maxVal = logits[i];
+    }
+    const exps = new Float32Array(logits.length);
+    let sum = 0;
+    for (let i = 0; i < logits.length; i++) {
+      const e = Math.exp(logits[i] - maxVal);
+      exps[i] = e;
+      sum += e;
+    }
+    for (let i = 0; i < logits.length; i++) {
+      exps[i] /= sum;
+    }
+    return exps;
+  }
+
+  function factorPreguntas(seta, answers) {
+    let mult = 1.0;
+    let concordancias = 0;
+    let contradicciones = 0;
+
+    if (answers.himeneo && answers.himeneo !== 'desconocido' && seta.h && seta.h !== 'desconocido') {
+      if (answers.himeneo === seta.h) {
+        mult *= 1.28;
+        concordancias++;
+      } else if (
+        (answers.himeneo === 'laminas' && seta.h === 'pliegues') ||
+        (answers.himeneo === 'pliegues' && seta.h === 'laminas')
+      ) {
+        // Principiantes confunden a menudo laminas con pliegues: penalizacion moderada por seguridad
+        mult *= 0.72;
+      } else {
+        mult *= 0.25;
+        contradicciones++;
+      }
+    }
+
+    if (answers.anillo && answers.anillo !== 'desconocido' && seta.a && seta.a !== 'desconocido') {
+      if (answers.anillo === seta.a) {
+        mult *= 1.18;
+        concordancias++;
+      } else {
+        mult *= 0.55;
+        contradicciones++;
+      }
+    }
+
+    if (answers.habitat && answers.habitat !== 'desconocido' && Array.isArray(seta.hb) && seta.hb.length > 0) {
+      if (seta.hb.includes(answers.habitat)) {
+        mult *= 1.16;
+        concordancias++;
+      } else {
+        mult *= 0.80;
+      }
+    }
+
+    return { mult, concordancias, contradicciones };
+  }
+
+  function calcularRango(probPct, concordancias, contradicciones, respuestasDadas) {
+    let margen = 6;
+    if (probPct >= 82 && contradicciones === 0) margen = 4;
+    else if (probPct < 25) margen = 5;
+    if (respuestasDadas === 0) margen += 2;
+    if (contradicciones > 0) margen += 3;
+    if (concordancias >= 2) margen = Math.max(3, margen - 1);
+
+    const low = Math.max(1, Math.round(probPct - margen));
+    const high = Math.min(99, Math.round(probPct + margen));
+    return {
+      low,
+      high: high <= low ? Math.min(99, low + 2) : high,
+      mid: Math.round(probPct),
+    };
+  }
+
+  async function identificar(imgEl, answers, onProgress) {
+    await cargarDatos();
+    const sess = await cargarModelo(onProgress);
+
+    onProgress && onProgress(90, 'stepAnalyzing');
+    const tensor = preprocesarImagen(imgEl);
+    const inputName = sess.inputNames[0];
+    const outputName = sess.outputNames[0];
+    const outMap = await sess.run({ [inputName]: tensor });
+    const logits = outMap[outputName].data;
+    const probs = softmax(logits);
+
+    // Agregar probabilitats per especie unica (suma subespecies del model)
+    const aggById = new Map();
+    for (let i = 0; i < probs.length; i++) {
+      const seta = byModelIndex.get(i);
+      if (!seta) continue;
+      const prev = aggById.get(seta.id);
+      if (prev) {
+        prev.pVis += probs[i];
+      } else {
+        aggById.set(seta.id, { seta, pVis: probs[i] });
+      }
+    }
+    const top25 = Array.from(aggById.values())
+      .sort((a, b) => b.pVis - a.pVis)
+      .slice(0, 25);
+
+    const respuestasDadas = ['himeneo', 'anillo', 'habitat'].filter(
+      (k) => answers[k] && answers[k] !== 'desconocido'
+    ).length;
+
+    let masaVisualTop = 0;
+    let sumaAjustada = 0;
+    const candidatas = [];
+
+    for (const entry of top25) {
+      const { seta, pVis } = entry;
+      masaVisualTop += pVis;
+      const adj = factorPreguntas(seta, answers);
+      const rawScore = pVis * adj.mult;
+      sumaAjustada += rawScore;
+      candidatas.push({ seta, pVis, rawScore, ...adj });
+    }
+
+    candidatas.sort((a, b) => b.rawScore - a.rawScore);
+
+    const masaEscala = Math.min(0.98, Math.max(0.15, masaVisualTop));
+    const top5 = candidatas.slice(0, 5).map((c) => {
+      const pFinal = sumaAjustada > 0 ? (c.rawScore / sumaAjustada) * masaEscala : c.pVis;
+      const pct = Math.max(1, Math.min(98, pFinal * 100));
+      const rango = calcularRango(pct, c.concordancias, c.contradicciones, respuestasDadas);
+      return {
+        seta: c.seta,
+        visualPct: Math.round(c.pVis * 100),
+        rango,
+      };
+    });
+
+    const toxicasCercanas = top5
+      .filter((x) => x.seta.tox === 'Tóxica' || x.seta.tox === 'Muy tóxica')
+      .map((x) => x.seta);
+
+    onProgress && onProgress(100, 'stepDone');
+    return {
+      top3: top5.slice(0, 3),
+      toxicasCercanas,
+    };
+  }
+
+  return {
+    cargarDatos,
+    cargarModelo,
+    identificar,
+    getSpecies: () => speciesList,
+    findBySci: (sci) => bySciLower.get((sci || '').toLowerCase()) || null,
+  };
+})();

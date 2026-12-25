@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#1b4332">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Setas Javi</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <img src="./icon-192.png" alt="Setas Javi" class="brand-icon">
+      <div>
+        <h1>Setas Javi</h1>
+        <span id="offlineBadge" class="offline-badge">Preparando modo sin conexión...</span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button id="btnHeaderHome" class="header-home-btn" type="button">🏠 <span data-i18n="btnHomeShort">Inicio</span></button>
+      <div class="lang-switch" role="group" aria-label="Idioma">
+        <button id="btnLangEs" class="lang-btn active" type="button">ES</button>
+        <button id="btnLangCa" class="lang-btn" type="button">CA</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="safety-strip" id="safetyStrip">
+    ⚠️ Ninguna aplicación sustituye a un experto antes de consumir setas silvestres.
+  </div>
+
+  <main class="container">
+    <!-- VISTA 1: IDENTIFICAR -->
+    <section id="viewIdentificar" class="view active">
+      <div class="card step-card">
+        <div class="step-title">
+          <span class="step-num">1</span>
+          <h2 data-i18n="step1Title">Foto de la seta</h2>
+        </div>
+
+        <input id="inputCamera" type="file" accept="image/*" capture="environment" hidden>
+        <input id="inputGallery" type="file" accept="image/*" hidden>
+
+        <div id="uploadButtons" class="photo-actions">
+          <button id="btnCamera" class="btn btn-primary btn-big" type="button">
+            📷 <span data-i18n="takePhoto">Hacer foto</span>
+          </button>
+          <button id="btnGallery" class="btn btn-secondary btn-big" type="button">
+            🖼️ <span data-i18n="pickGallery">Elegir de galería</span>
+          </button>
+        </div>
+
+        <div id="previewWrap" class="preview-wrap hidden">
+          <img id="previewImg" alt="Foto seleccionada">
+          <div class="preview-bar">
+            <button id="btnChangePhoto" class="btn btn-outline btn-sm" type="button" data-i18n="changePhoto">Cambiar foto</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card step-card">
+        <div class="step-title">
+          <span class="step-num">2</span>
+          <div>
+            <h2 data-i18n="step2Title">3 pistas rápidas (opcional)</h2>
+            <p class="hint" data-i18n="step2Hint">Ayudan a afinar la probabilidad. Si dudas, déjalo en "No sé".</p>
+          </div>
+        </div>
+
+        <div class="q-block">
+          <label class="q-label" data-i18n="q1Label">¿Qué tiene debajo del sombrero?</label>
+          <div id="qHimeneo" class="pill-grid">
+            <button type="button" class="pill active" data-val="desconocido" data-i18n="optUnknown">No sé</button>
+            <button type="button" class="pill" data-val="laminas" data-i18n="optLaminas">Láminas</button>
+            <button type="button" class="pill" data-val="poros" data-i18n="optPoros">Esponja / Poros</button>
+            <button type="button" class="pill" data-val="pliegues" data-i18n="optPliegues">Pliegues</button>
+            <button type="button" class="pill" data-val="puas" data-i18n="optPuas">Púas</button>
+            <button type="button" class="pill" data-val="otro" data-i18n="optOtro">Otro / Bola / Copa</button>
+          </div>
+        </div>
+
+        <div class="q-block">
+          <label class="q-label" data-i18n="q2Label">¿Tiene anillo en el pie o volva (saco) en la base?</label>
+          <div id="qAnillo" class="pill-grid">
+            <button type="button" class="pill active" data-val="desconocido" data-i18n="optUnknown">No sé</button>
+            <button type="button" class="pill" data-val="si" data-i18n="optYes">Sí tiene</button>
+            <button type="button" class="pill" data-val="no" data-i18n="optNo">No tiene</button>
+          </div>
+        </div>
+
+        <div class="q-block">
+          <label class="q-label" data-i18n="q3Label">¿Dónde ha crecido?</label>
+          <div id="qHabitat" class="pill-grid">
+            <button type="button" class="pill active" data-val="desconocido" data-i18n="optUnknown">No sé</button>
+            <button type="button" class="pill" data-val="pinar" data-i18n="optPinar">Pinar / Coníferas</button>
+            <button type="button" class="pill" data-val="caducifolio" data-i18n="optCaducifolio">Encinar / Roble / Haya</button>
+            <button type="button" class="pill" data-val="prado" data-i18n="optPrado">Prado / Hierba</button>
+            <button type="button" class="pill" data-val="madera" data-i18n="optMadera">Madera / Tronco</button>
+          </div>
+        </div>
+      </div>
+
+      <button id="btnIdentificar" class="btn btn-cta" type="button" disabled>
+        🍄 <span data-i18n="btnIdentify">Identificar seta</span>
+      </button>
+
+      <div id="modelProgressWrap" class="progress-wrap hidden">
+        <div class="progress-track">
+          <div id="modelProgressBar" class="progress-fill"></div>
+        </div>
+        <p id="modelProgressText" class="progress-text"></p>
+      </div>
+
+      <section id="resultsSection" class="results-section hidden">
+        <div class="results-header">
+          <h2 data-i18n="resultsTitle">Posibles especies</h2>
+          <button id="btnNewScan" class="btn btn-outline btn-sm" type="button" data-i18n="newScan">Nueva consulta</button>
+        </div>
+
+        <div class="user-photo-ref">
+          <img id="resultUserPhoto" alt="Tu foto">
+          <span data-i18n="yourPhotoHint">Tu foto (toca cualquier foto de referencia para comparar)</span>
+        </div>
+
+        <div id="toxicAlertBox" class="toxic-alert hidden">
+          <strong>⚠️ <span data-i18n="toxicAlertTitle">¡Atención! Riesgo de confusión tóxica</span></strong>
+          <p id="toxicAlertText"></p>
+        </div>
+
+        <div id="resultsList" class="results-list"></div>
+
+        <button id="btnBackHomeBottom" class="btn btn-primary btn-home-bottom" type="button">
+          🏠 <span data-i18n="backHome">Volver al inicio</span>
+        </button>
+      </section>
+    </section>
+
+    <!-- VISTA 2: GUIA OFFLINE -->
+    <section id="viewGuia" class="view">
+      <div class="guide-top-bar">
+        <button id="btnGuideHome" class="btn btn-outline btn-home-guide" type="button">
+          🏠 <span data-i18n="backHome">Tornar al menú d'inici</span>
+        </button>
+      </div>
+      <div class="card">
+        <input id="searchInput" class="search-input" type="search" placeholder="Buscar en catalán, castellano o latín...">
+        <div id="filterChips" class="filter-chips">
+          <button type="button" class="chip active" data-filter="destacadas" data-i18n="fDestacadas">Ibéricas clave</button>
+          <button type="button" class="chip" data-filter="todas" data-i18n="fTodas">Todas (2.825)</button>
+          <button type="button" class="chip" data-filter="Muy buena" data-i18n="toxMuyBuena">Muy buena</button>
+          <button type="button" class="chip" data-filter="Comestible" data-i18n="toxComestible">Comestible</button>
+          <button type="button" class="chip" data-filter="Tóxica" data-i18n="toxToxica">Tóxica</button>
+          <button type="button" class="chip" data-filter="Muy tóxica" data-i18n="toxMuyToxica">Muy tóxica</button>
+        </div>
+        <p id="guideCount" class="guide-count"></p>
+      </div>
+
+      <div class="card offline-pack-card">
+        <div>
+          <strong data-i18n="offlinePackTitle">Paquete de fotos para el bosque</strong>
+          <p id="offlinePackStatus" class="hint" data-i18n="offlinePackDesc">Las 243 fotos principales ya se guardan solas. Pulsa aquí con Wi-Fi si quieres guardar las 2.681 fotos sin cobertura.</p>
+        </div>
+        <button id="btnOfflinePack" class="btn btn-outline btn-sm" type="button" data-i18n="btnDownloadAll">Descargar todas</button>
+      </div>
+
+      <div id="guideList" class="guide-list"></div>
+      <button id="btnLoadMore" class="btn btn-secondary hidden" type="button" data-i18n="loadMore">Mostrar más especies</button>
+    </section>
+  </main>
+
+  <!-- NAVEGACION INFERIOR -->
+  <nav class="bottom-nav">
+    <button id="tabIdentificar" class="nav-btn active" type="button">
+      <span class="nav-ico">📷</span>
+      <span data-i18n="navIdentify">Identificar</span>
+    </button>
+    <button id="tabGuia" class="nav-btn" type="button">
+      <span class="nav-ico">📖</span>
+      <span data-i18n="navGuide">Guía</span>
+    </button>
+  </nav>
+
+  <!-- MODAL FICHA DETALLE -->
+  <div id="detailModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <button id="detailClose" class="modal-close" type="button" aria-label="Cerrar">✕</button>
+      <div id="detailBody"></div>
+      <button id="btnModalHome" class="btn btn-primary btn-home-modal" type="button">
+        🏠 <span data-i18n="backHome">Tornar al menú d'inici</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL COMPARADOR LADO A LADO -->
+  <div id="compareModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content compare-content">
+      <button id="compareClose" class="modal-close" type="button" aria-label="Cerrar">✕</button>
+      <h3 data-i18n="compareTitle">Comparación visual</h3>
+      <div class="compare-grid">
+        <figure>
+          <img id="compareUserImg" alt="Tu foto">
+          <figcaption data-i18n="yourPhoto">Tu foto</figcaption>
+        </figure>
+        <figure>
+          <img id="compareRefImg" alt="Referencia">
+          <figcaption id="compareRefTitle"></figcaption>
+        </figure>
+      </div>
+    </div>
+  </div>
+
+  <script src="./vendor/ort/ort.wasm.min.js"></script>
+  <script src="./motor_identificacion.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
