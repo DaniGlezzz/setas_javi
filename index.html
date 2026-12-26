@@ -119,12 +119,17 @@
       <section id="resultsSection" class="results-section hidden">
         <div class="results-header">
           <h2 data-i18n="resultsTitle">Posibles especies</h2>
-          <button id="btnNewScan" class="btn btn-outline btn-sm" type="button" data-i18n="newScan">Nueva consulta</button>
+          <button id="btnNewScan" class="btn btn-outline btn-sm" type="button" data-i18n="newScan">🏠 Volver al inicio</button>
         </div>
 
         <div class="user-photo-ref">
           <img id="resultUserPhoto" alt="Tu foto">
           <span data-i18n="yourPhotoHint">Tu foto (toca cualquier foto de referencia para comparar)</span>
+        </div>
+
+        <div id="lowConfidenceBox" class="low-conf-alert hidden">
+          <strong>🔎 <span data-i18n="lowConfTitle">Resultado poco fiable</span></strong>
+          <p id="lowConfidenceText"></p>
         </div>
 
         <div id="toxicAlertBox" class="toxic-alert hidden">
@@ -135,27 +140,39 @@
         <div id="resultsList" class="results-list"></div>
 
         <button id="btnBackHomeBottom" class="btn btn-primary btn-home-bottom" type="button">
-          🏠 <span data-i18n="backHome">Volver al inicio</span>
+          🏠 <span data-i18n="backHome">Volver al menú de inicio</span>
         </button>
       </section>
     </section>
 
     <!-- VISTA 2: GUIA OFFLINE -->
     <section id="viewGuia" class="view">
-      <div class="guide-top-bar">
-        <button id="btnGuideHome" class="btn btn-outline btn-home-guide" type="button">
-          🏠 <span data-i18n="backHome">Tornar al menú d'inici</span>
-        </button>
-      </div>
       <div class="card">
         <input id="searchInput" class="search-input" type="search" placeholder="Buscar en catalán, castellano o latín...">
         <div id="filterChips" class="filter-chips">
           <button type="button" class="chip active" data-filter="destacadas" data-i18n="fDestacadas">Ibéricas clave</button>
-          <button type="button" class="chip" data-filter="todas" data-i18n="fTodas">Todas (2.825)</button>
+          <button type="button" class="chip" id="chipAllSpecies" data-filter="todas">Todas</button>
           <button type="button" class="chip" data-filter="Muy buena" data-i18n="toxMuyBuena">Muy buena</button>
           <button type="button" class="chip" data-filter="Comestible" data-i18n="toxComestible">Comestible</button>
           <button type="button" class="chip" data-filter="Tóxica" data-i18n="toxToxica">Tóxica</button>
           <button type="button" class="chip" data-filter="Muy tóxica" data-i18n="toxMuyToxica">Muy tóxica</button>
+        </div>
+        <div class="guide-selects">
+          <select id="filterHimeneo" class="guide-select" aria-label="Himenio">
+            <option value="" data-i18n="fAllHim">Debajo: cualquiera</option>
+            <option value="laminas" data-i18n="optLaminas">Láminas</option>
+            <option value="poros" data-i18n="optPoros">Esponja / Poros</option>
+            <option value="pliegues" data-i18n="optPliegues">Pliegues</option>
+            <option value="puas" data-i18n="optPuas">Púas</option>
+            <option value="otro" data-i18n="optOtro">Otro / Bola / Copa</option>
+          </select>
+          <select id="filterHabitat" class="guide-select" aria-label="Hábitat">
+            <option value="" data-i18n="fAllHab">Hábitat: cualquiera</option>
+            <option value="pinar" data-i18n="optPinar">Pinar / Coníferas</option>
+            <option value="caducifolio" data-i18n="optCaducifolio">Encinar / Roble / Haya</option>
+            <option value="prado" data-i18n="optPrado">Prado / Hierba</option>
+            <option value="madera" data-i18n="optMadera">Madera / Tronco</option>
+          </select>
         </div>
         <p id="guideCount" class="guide-count"></p>
       </div>
@@ -163,7 +180,7 @@
       <div class="card offline-pack-card">
         <div>
           <strong data-i18n="offlinePackTitle">Paquete de fotos para el bosque</strong>
-          <p id="offlinePackStatus" class="hint" data-i18n="offlinePackDesc">Las 243 fotos principales ya se guardan solas. Pulsa aquí con Wi-Fi si quieres guardar las 2.681 fotos sin cobertura.</p>
+          <p id="offlinePackStatus" class="hint"></p>
         </div>
         <button id="btnOfflinePack" class="btn btn-outline btn-sm" type="button" data-i18n="btnDownloadAll">Descargar todas</button>
       </div>
@@ -192,7 +209,7 @@
       <button id="detailClose" class="modal-close" type="button" aria-label="Cerrar">✕</button>
       <div id="detailBody"></div>
       <button id="btnModalHome" class="btn btn-primary btn-home-modal" type="button">
-        🏠 <span data-i18n="backHome">Tornar al menú d'inici</span>
+        🏠 <span data-i18n="backHome">Volver al menú de inicio</span>
       </button>
     </div>
   </div>

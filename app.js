@@ -1,8 +1,11 @@
 (function () {
+  const PHOTO_CACHE_NAME = 'setas-javi-fotos-v3';
+
   const I18N = {
     es: {
       offlineReady: 'Modo sin conexión listo',
       offlineLoading: 'Preparando modo sin conexión...',
+      offlineLocal: 'Modo local',
       safetyStrip: '⚠️ Ninguna aplicación sustituye a un experto antes de consumir setas silvestres.',
       step1Title: 'Foto de la seta',
       takePhoto: 'Hacer foto',
@@ -28,43 +31,51 @@
       btnIdentify: 'Identificar seta',
       resultsTitle: 'Posibles especies',
       newScan: '🏠 Volver al inicio',
-      backHome: "Volver al menú de inicio",
+      backHome: 'Volver al menú de inicio',
       btnHomeShort: 'Inicio',
       rankPrefix: 'Opción',
       certaintyLabel: 'Seguridad de que es esta seta:',
       yourPhotoHint: 'Tu foto (toca cualquier foto de referencia para comparar)',
+      lowConfTitle: 'Resultado poco fiable',
+      lowConfBody: (pct) => `La coincidencia visual es baja (${pct} %). Puede que la foto esté borrosa, lejos, con poca luz o que no sea una seta. Repite la foto más cerca y bien enfocada.`,
       toxicAlertTitle: '¡Atención! Riesgo de confusión tóxica',
       toxicAlertBody: 'Entre las especies visualmente más parecidas aparece al menos una seta tóxica o muy tóxica: ',
+      toxicConfBody: 'Además, el candidato principal puede confundirse en el campo con: ',
       navIdentify: 'Identificar',
       navGuide: 'Guía',
       searchPlaceholder: 'Buscar en catalán, castellano o latín...',
       fDestacadas: 'Ibéricas clave',
       fTodas: 'Todas',
+      fAllHim: 'Debajo: cualquiera',
+      fAllHab: 'Hábitat: cualquiera',
       toxMuyBuena: 'Muy buena',
       toxComestible: 'Comestible',
       toxToxica: 'Tóxica',
       toxMuyToxica: 'Muy tóxica',
       toxSinConfirmar: 'Sin confirmar · No consumir',
       noCommonName: 'Sin nombre común registrado',
-      probLabel: 'Probabilidad estimada',
       confTitle: '⚠️ Cuidado, se puede confundir con:',
       compareTitle: 'Comparación visual',
       yourPhoto: 'Tu foto',
       loadMore: 'Mostrar más especies',
       offlinePackTitle: 'Paquete completo de fotos sin cobertura',
-      offlinePackDesc: 'Las 243 fotos principales se guardan automáticamente. Pulsa con Wi-Fi si quieres guardar las 2.681 fotos para ir al bosque sin cobertura.',
-      btnDownloadAll: 'Descargar todas (~75 MB)',
+      offlinePackState: (saved, total) => `${saved} / ${total} fotos guardadas en el móvil. Pulsa con Wi-Fi para descargar las restantes y consultarlas sin cobertura.`,
+      btnDownloadAll: 'Descargar todas',
+      btnDownloadRest: (n) => `Descargar restantes (${n})`,
       downloadingPhotos: 'Guardando fotos offline',
-      allPhotosReady: '¡Todas las fotos guardadas para usar sin conexión!',
+      allPhotosReady: (total) => `¡Todas las fotos (${total}) guardadas para usar sin conexión!`,
       stepModelDownload: 'Cargando motor visual local (solo la primera vez)...',
       stepModelInit: 'Preparando análisis en el dispositivo...',
+      stepModelReady: 'Motor local listo',
       stepAnalyzing: 'Analizando la foto en local...',
       stepDone: 'Listo',
+      errAnalyze: 'Error al analizar la foto: ',
       shownCount: (a, b) => `Mostrando ${a} de ${b} especies`,
     },
     ca: {
       offlineReady: 'Mode sense connexió a punt',
       offlineLoading: 'Preparant mode sense connexió...',
+      offlineLocal: 'Mode local',
       safetyStrip: '⚠️ Cap aplicació substitueix un expert abans de consumir bolets silvestres.',
       step1Title: 'Foto del bolet',
       takePhoto: 'Fer foto',
@@ -89,50 +100,59 @@
       optMadera: 'Fusta / Tronc',
       btnIdentify: 'Identificar bolet',
       resultsTitle: 'Possibles espècies',
-      newScan: '🏠 Tornar a l\'inici',
+      newScan: "🏠 Tornar a l'inici",
       backHome: "Tornar al menú d'inici",
       btnHomeShort: 'Inici',
       rankPrefix: 'Opció',
       certaintyLabel: 'Seguretat que és aquest bolet:',
       yourPhotoHint: 'La teva foto (toca qualsevol foto de referència per comparar)',
+      lowConfTitle: 'Resultat poc fiable',
+      lowConfBody: (pct) => `La coincidència visual és baixa (${pct} %). Pot ser que la foto estigui borrosa, lluny, amb poca llum o que no sigui un bolet. Repeteix la foto més a prop i ben enfocada.`,
       toxicAlertTitle: 'Atenció! Risc de confusió tòxica',
       toxicAlertBody: 'Entre les espècies visualment més semblants hi apareix com a mínim un bolet tòxic o molt tòxic: ',
+      toxicConfBody: 'A més, el candidat principal es pot confondre al bosc amb: ',
       navIdentify: 'Identificar',
       navGuide: 'Guia',
       searchPlaceholder: 'Cercar en català, castellà o llatí...',
       fDestacadas: 'Ibèrics clau',
       fTodas: 'Tots',
+      fAllHim: 'Sota el barret: qualsevol',
+      fAllHab: 'Hàbitat: qualsevol',
       toxMuyBuena: 'Molt bona',
       toxComestible: 'Comestible',
       toxToxica: 'Tòxica',
       toxMuyToxica: 'Molt tòxica',
       toxSinConfirmar: 'Sense confirmar · No consumir',
       noCommonName: 'Sense nom comú registrat',
-      probLabel: 'Probabilitat estimada',
       confTitle: '⚠️ Compte, es pot confondre amb:',
       compareTitle: 'Comparació visual',
       yourPhoto: 'La teva foto',
       loadMore: 'Mostrar més espècies',
       offlinePackTitle: 'Paquet complet de fotos sense cobertura',
-      offlinePackDesc: 'Les 243 fotos principals es guarden automàticament. Prem amb Wi-Fi si vols guardar les 2.681 fotos per anar al bosc sense cobertura.',
-      btnDownloadAll: 'Descarregar totes (~75 MB)',
+      offlinePackState: (saved, total) => `${saved} / ${total} fotos guardades al mòbil. Prem amb Wi-Fi per descarregar les restants i consultar-les sense cobertura.`,
+      btnDownloadAll: 'Descarregar totes',
+      btnDownloadRest: (n) => `Descarregar restants (${n})`,
       downloadingPhotos: 'Guardant fotos sense connexió',
-      allPhotosReady: 'Totes les fotos guardades per usar sense connexió!',
+      allPhotosReady: (total) => `Totes les fotos (${total}) guardades per usar sense connexió!`,
       stepModelDownload: 'Carregant motor visual local (només el primer cop)...',
       stepModelInit: 'Preparant anàlisi al dispositiu...',
+      stepModelReady: 'Motor local a punt',
       stepAnalyzing: 'Analitzant la foto en local...',
       stepDone: 'Llest',
+      errAnalyze: 'Error en analitzar la foto: ',
       shownCount: (a, b) => `Mostrant ${a} de ${b} espècies`,
     },
   };
 
   let lang = localStorage.getItem('setas_javi_lang') || 'es';
+  let offlineState = 'loading';
   let answers = { himeneo: 'desconocido', anillo: 'desconocido', habitat: 'desconocido' };
   let lastResult = null;
   let currentFilter = 'destacadas';
   let guideRendered = 0;
   let guideFiltered = [];
   let userPhotoDataUrl = null;
+  let downloadingPack = false;
 
   const $ = (id) => document.getElementById(id);
 
@@ -151,6 +171,10 @@
       .replace(/"/g, '&quot;');
   }
 
+  function fmtNum(n) {
+    return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  }
+
   function toxMeta(tox) {
     const t = I18N[lang];
     switch (tox) {
@@ -159,6 +183,61 @@
       case 'Tóxica': return { cls: 'tox-toxica', label: '⚠ ' + t.toxToxica };
       case 'Muy tóxica': return { cls: 'tox-muy-toxica', label: '☠ ' + t.toxMuyToxica };
       default: return { cls: 'tox-sin-confirmar', label: '? ' + t.toxSinConfirmar };
+    }
+  }
+
+  function renderOfflineBadge() {
+    const t = I18N[lang];
+    const badge = $('offlineBadge');
+    if (offlineState === 'ready') badge.textContent = '✓ ' + t.offlineReady;
+    else if (offlineState === 'local') badge.textContent = t.offlineLocal;
+    else badge.textContent = t.offlineLoading;
+  }
+
+  function updateAllSpeciesChip() {
+    const all = window.SetasMotor.getSpecies();
+    const chip = $('chipAllSpecies');
+    const lbl = I18N[lang].fTodas;
+    chip.textContent = all.length ? `${lbl} (${fmtNum(all.length)})` : lbl;
+  }
+
+  async function actualizarEstadoOfflineFotos() {
+    if (downloadingPack) return;
+    const conFoto = window.SetasMotor.getSpecies().filter((s) => s.img);
+    const total = conFoto.length;
+    if (!total) return;
+
+    const btn = $('btnOfflinePack');
+    const status = $('offlinePackStatus');
+    const t = I18N[lang];
+
+    if (!('caches' in window)) {
+      status.textContent = t.offlinePackState(0, fmtNum(total));
+      btn.classList.add('hidden');
+      return;
+    }
+
+    try {
+      const cache = await caches.open(PHOTO_CACHE_NAME);
+      const keys = await cache.keys();
+      const fotoUrls = new Set();
+      for (const req of keys) {
+        if (req.url.includes('/data/fotos/')) fotoUrls.add(req.url);
+      }
+      const saved = Math.min(fotoUrls.size, total);
+      const rest = Math.max(0, total - saved);
+
+      if (rest === 0) {
+        status.textContent = t.allPhotosReady(fmtNum(total));
+        btn.classList.add('hidden');
+      } else {
+        status.textContent = t.offlinePackState(fmtNum(saved), fmtNum(total));
+        btn.textContent = saved > 0 ? t.btnDownloadRest(fmtNum(rest)) : t.btnDownloadAll;
+        btn.classList.remove('hidden');
+        btn.disabled = false;
+      }
+    } catch (_) {
+      status.textContent = t.offlinePackState(0, fmtNum(total));
     }
   }
 
@@ -175,6 +254,9 @@
       if (typeof t[k] === 'string') el.textContent = t[k];
     });
 
+    renderOfflineBadge();
+    updateAllSpeciesChip();
+    actualizarEstadoOfflineFotos();
     if (lastResult) renderResults(lastResult);
     renderGuide(true);
   }
@@ -190,21 +272,68 @@
     });
   }
 
-  function handleFile(file) {
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      userPhotoDataUrl = ev.target.result;
-      const img = $('previewImg');
-      img.onload = () => {
-        $('uploadButtons').classList.add('hidden');
-        $('previewWrap').classList.remove('hidden');
-        $('btnIdentificar').disabled = false;
-        $('resultsSection').classList.add('hidden');
+  function comprimirFoto(file) {
+    return new Promise((resolve, reject) => {
+      const objUrl = URL.createObjectURL(file);
+      const tmp = new Image();
+      tmp.onload = () => {
+        try {
+          const maxDim = 1080;
+          let w = tmp.naturalWidth || tmp.width;
+          let h = tmp.naturalHeight || tmp.height;
+          if (w > maxDim || h > maxDim) {
+            if (w >= h) {
+              h = Math.round((h * maxDim) / w);
+              w = maxDim;
+            } else {
+              w = Math.round((w * maxDim) / h);
+              h = maxDim;
+            }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(tmp, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+          URL.revokeObjectURL(objUrl);
+          resolve(dataUrl);
+        } catch (err) {
+          URL.revokeObjectURL(objUrl);
+          reject(err);
+        }
       };
-      img.src = userPhotoDataUrl;
+      tmp.onerror = () => {
+        URL.revokeObjectURL(objUrl);
+        reject(new Error('Image load error'));
+      };
+      tmp.src = objUrl;
+    });
+  }
+
+  async function handleFile(file) {
+    if (!file) return;
+    let dataUrl;
+    try {
+      dataUrl = await comprimirFoto(file);
+    } catch (_) {
+      dataUrl = await new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => resolve(ev.target.result);
+        reader.readAsDataURL(file);
+      });
+    }
+    userPhotoDataUrl = dataUrl;
+    const img = $('previewImg');
+    img.onload = () => {
+      $('uploadButtons').classList.add('hidden');
+      $('previewWrap').classList.remove('hidden');
+      $('btnIdentificar').disabled = false;
+      $('resultsSection').classList.add('hidden');
     };
-    reader.readAsDataURL(file);
+    img.src = userPhotoDataUrl;
   }
 
   function buildNamesHtml(seta) {
@@ -237,16 +366,37 @@
     `;
   }
 
+  function formatSpeciesList(arr) {
+    return arr
+      .map((s) => {
+        const nom = lang === 'ca' ? (s.ca || s.es) : (s.es || s.ca);
+        return nom ? `${nom} (${s.sci})` : s.sci;
+      })
+      .join(', ');
+  }
+
   function renderResults(res) {
     lastResult = res;
     const t = I18N[lang];
     $('resultUserPhoto').src = userPhotoDataUrl || '';
 
+    if (res.bajaConfianza) {
+      $('lowConfidenceText').textContent = t.lowConfBody(res.top1VisualPct);
+      $('lowConfidenceBox').classList.remove('hidden');
+    } else {
+      $('lowConfidenceBox').classList.add('hidden');
+    }
+
+    const alertas = [];
     if (res.toxicasCercanas && res.toxicasCercanas.length > 0) {
-      const nombres = res.toxicasCercanas
-        .map((s) => (s.ca || s.es ? `${s.ca || s.es} (${s.sci})` : s.sci))
-        .join(', ');
-      $('toxicAlertText').textContent = t.toxicAlertBody + nombres;
+      alertas.push(t.toxicAlertBody + formatSpeciesList(res.toxicasCercanas));
+    }
+    if (res.confusionesToxicas && res.confusionesToxicas.length > 0) {
+      alertas.push(t.toxicConfBody + formatSpeciesList(res.confusionesToxicas));
+    }
+
+    if (alertas.length > 0) {
+      $('toxicAlertText').textContent = alertas.join('\n');
       $('toxicAlertBox').classList.remove('hidden');
     } else {
       $('toxicAlertBox').classList.add('hidden');
@@ -319,14 +469,19 @@
     const all = window.SetasMotor.getSpecies();
     if (!all.length) return;
     const q = normText($('searchInput').value.trim());
+    const fHim = $('filterHimeneo').value;
+    const fHab = $('filterHabitat').value;
+    const hasExtraFilter = Boolean(q || fHim || fHab);
 
     if (reset) {
       guideFiltered = all.filter((s) => {
-        if (currentFilter === 'destacadas' && !q) {
+        if (currentFilter === 'destacadas' && !hasExtraFilter) {
           if (!s.v && !s.p) return false;
         } else if (currentFilter !== 'todas' && currentFilter !== 'destacadas') {
           if (s.tox !== currentFilter) return false;
         }
+        if (fHim && s.h !== fHim) return false;
+        if (fHab && (!Array.isArray(s.hb) || !s.hb.includes(fHab))) return false;
         if (!q) return true;
         return (
           normText(s.sci).includes(q) ||
@@ -335,7 +490,6 @@
         );
       });
 
-      // Ordenar primero las verificadas / con nombre comun
       guideFiltered.sort((a, b) => {
         if (a.v !== b.v) return a.v ? -1 : 1;
         const aNom = a.ca || a.es ? 1 : 0;
@@ -370,57 +524,66 @@
     $('guideList').appendChild(frag);
     guideRendered += slice.length;
 
-    $('guideCount').textContent = I18N[lang].shownCount(guideRendered, guideFiltered.length);
+    $('guideCount').textContent = I18N[lang].shownCount(fmtNum(guideRendered), fmtNum(guideFiltered.length));
     $('btnLoadMore').classList.toggle('hidden', guideRendered >= guideFiltered.length);
   }
 
   async function descargarTodasLasFotosOffline() {
-    if (!('caches' in window)) return;
+    if (!('caches' in window) || downloadingPack) return;
+    downloadingPack = true;
     const btn = $('btnOfflinePack');
     const status = $('offlinePackStatus');
     btn.disabled = true;
-    const cache = await caches.open('setas-javi-fotos-v3');
-    const conFoto = window.SetasMotor.getSpecies().filter((s) => s.img);
-    let done = 0;
 
-    for (let i = 0; i < conFoto.length; i += 12) {
-      const lote = conFoto.slice(i, i + 12);
-      await Promise.allSettled(
-        lote.map(async (s) => {
-          const url = `./data/fotos/${s.id}.webp`;
-          const hit = await cache.match(url);
-          if (!hit) {
-            const r = await fetch(url);
-            if (r.ok) await cache.put(url, r);
-          }
-        })
-      );
-      done += lote.length;
-      status.textContent = `${I18N[lang].downloadingPhotos}: ${done} / ${conFoto.length}`;
+    try {
+      const cache = await caches.open(PHOTO_CACHE_NAME);
+      const conFoto = window.SetasMotor.getSpecies().filter((s) => s.img);
+      let done = 0;
+
+      for (let i = 0; i < conFoto.length; i += 12) {
+        const lote = conFoto.slice(i, i + 12);
+        await Promise.allSettled(
+          lote.map(async (s) => {
+            const url = `./data/fotos/${s.id}.webp`;
+            const hit = await cache.match(url);
+            if (!hit) {
+              const r = await fetch(url);
+              if (r.ok) await cache.put(url, r);
+            }
+          })
+        );
+        done += lote.length;
+        status.textContent = `${I18N[lang].downloadingPhotos}: ${fmtNum(done)} / ${fmtNum(conFoto.length)}`;
+      }
+    } finally {
+      downloadingPack = false;
+      await actualizarEstadoOfflineFotos();
     }
-
-    status.textContent = I18N[lang].allPhotosReady;
-    btn.classList.add('hidden');
   }
 
   async function initServiceWorker() {
-    const badge = $('offlineBadge');
     if (!('serviceWorker' in navigator)) {
-      badge.textContent = I18N[lang].offlineReady;
+      offlineState = 'ready';
+      renderOfflineBadge();
       return;
     }
+    navigator.serviceWorker.addEventListener('message', (event) => {
+      if (event.data && event.data.type === 'PRIORITY_PHOTOS_DONE') {
+        actualizarEstadoOfflineFotos();
+      }
+    });
     try {
       const reg = await navigator.serviceWorker.register('./sw.js');
       await navigator.serviceWorker.ready;
-      badge.textContent = '✓ ' + I18N[lang].offlineReady;
-
-      // Precargar silenciosamente las 243 fotos prioritarias en segundo plano
+      offlineState = 'ready';
+      renderOfflineBadge();
       if (reg.active) {
         reg.active.postMessage({ type: 'CACHE_PRIORITY_PHOTOS' });
       }
     } catch (err) {
       console.warn('SW aviso:', err);
-      badge.textContent = 'Local';
+      offlineState = 'local';
+      renderOfflineBadge();
     }
   }
 
@@ -448,10 +611,13 @@
     $('btnChangePhoto').addEventListener('click', () => {
       $('inputCamera').value = '';
       $('inputGallery').value = '';
+      userPhotoDataUrl = null;
       $('previewWrap').classList.add('hidden');
       $('uploadButtons').classList.remove('hidden');
       $('btnIdentificar').disabled = true;
       $('resultsSection').classList.add('hidden');
+      $('lowConfidenceBox').classList.add('hidden');
+      $('toxicAlertBox').classList.add('hidden');
     });
 
     function resetPills(containerId, key) {
@@ -477,17 +643,12 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    $('btnNewScan').addEventListener('click', volverAlInicio);
-    const btnHomeBottom = $('btnBackHomeBottom');
-    if (btnHomeBottom) btnHomeBottom.addEventListener('click', volverAlInicio);
-    const btnHeaderHome = $('btnHeaderHome');
-    if (btnHeaderHome) btnHeaderHome.addEventListener('click', volverAlInicio);
-    const brandEl = document.querySelector('.brand');
-    if (brandEl) brandEl.addEventListener('click', volverAlInicio);
-    ['btnGuideHome', 'btnModalHome'].forEach((id) => {
+    ['btnNewScan', 'btnBackHomeBottom', 'btnHeaderHome', 'btnModalHome'].forEach((id) => {
       const el = $(id);
       if (el) el.addEventListener('click', volverAlInicio);
     });
+    const brandEl = document.querySelector('.brand');
+    if (brandEl) brandEl.addEventListener('click', volverAlInicio);
 
     $('btnIdentificar').addEventListener('click', async () => {
       const btn = $('btnIdentificar');
@@ -507,7 +668,7 @@
         renderResults(res);
       } catch (err) {
         console.error(err);
-        alert('Error al analizar la foto: ' + err.message);
+        alert(I18N[lang].errAnalyze + err.message);
       } finally {
         wrap.classList.add('hidden');
         btn.disabled = false;
@@ -538,9 +699,12 @@
       $('tabIdentificar').classList.remove('active');
       $('viewGuia').classList.add('active');
       $('viewIdentificar').classList.remove('active');
+      actualizarEstadoOfflineFotos();
     });
 
     $('searchInput').addEventListener('input', () => renderGuide(true));
+    $('filterHimeneo').addEventListener('change', () => renderGuide(true));
+    $('filterHabitat').addEventListener('change', () => renderGuide(true));
     $('filterChips').addEventListener('click', (e) => {
       const ch = e.target.closest('.chip');
       if (!ch) return;
@@ -562,7 +726,9 @@
 
     applyLang();
     await window.SetasMotor.cargarDatos();
+    updateAllSpeciesChip();
     renderGuide(true);
+    await actualizarEstadoOfflineFotos();
     initServiceWorker();
   }
 

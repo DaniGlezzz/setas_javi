@@ -1,4 +1,4 @@
-const CORE_CACHE = 'setas-javi-core-v5';
+const CORE_CACHE = 'setas-javi-core-v6';
 const PHOTO_CACHE = 'setas-javi-fotos-v3';
 const CORE_ASSETS = [
   "./",
@@ -18,9 +18,31 @@ const CORE_ASSETS = [
   "./vendor/ort/ort.wasm.min.js"
 ];
 
+async function cacheConReintento(cache, url, intentos = 3) {
+  for (let i = 0; i < intentos; i++) {
+    try {
+      const resp = await fetch(url);
+      if (resp.ok) {
+        await cache.put(url, resp);
+        return true;
+      }
+    } catch (_) {
+      // Reintentar tras breve pausa
+    }
+    await new Promise((r) => setTimeout(r, 600 * (i + 1)));
+  }
+  return false;
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CORE_CACHE).then((cache) => cache.addAll(CORE_ASSETS))
+    caches.open(CORE_CACHE).then(async (cache) => {
+      const ligeros = CORE_ASSETS.filter((u) => !u.endsWith('.onnx'));
+      const pesados = CORE_ASSETS.filter((u) => u.endsWith('.onnx'));
+      await Promise.all(ligeros.map((u) => cacheConReintento(cache, u, 3)));
+      // El modelo de 17 MB se guarda de forma tolerante para no bloquear la instalacion si falla la red
+      await Promise.allSettled(pesados.map((u) => cacheConReintento(cache, u, 3)));
+    })
   );
   self.skipWaiting();
 });
@@ -63,7 +85,11 @@ async function cachearPrioritarias() {
         })
       );
     }
-  } catch (e) {
+    const clients = await self.clients.matchAll({ type: 'window' });
+    for (const c of clients) {
+      c.postMessage({ type: 'PRIORITY_PHOTOS_DONE' });
+    }
+  } catch (_) {
     // Silencioso si no hay red
   }
 }
@@ -89,6 +115,12 @@ self.addEventListener('fetch', (event) => {
   }
 
   event.respondWith(
-    caches.match(req).then((cached) => cached || fetch(req))
+    caches.open(CORE_CACHE).then(async (cache) => {
+      const cached = await cache.match(req);
+      if (cached) return cached;
+      const net = await fetch(req);
+      if (net.ok) cache.put(req, net.clone());
+      return net;
+    })
   );
 });

@@ -78,13 +78,20 @@ window.SetasMotor = (function () {
     const mean = modelConfig.mean || [0.5, 0.5, 0.5];
     const std = modelConfig.std || [0.5, 0.5, 0.5];
 
+    const sw = imgEl.naturalWidth || imgEl.width;
+    const sh = imgEl.naturalHeight || imgEl.height;
+    const side = Math.min(sw, sh);
+    const sx = Math.floor((sw - side) / 2);
+    const sy = Math.floor((sh - side) / 2);
+
     const canvas = document.createElement('canvas');
     canvas.width = W;
     canvas.height = H;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(imgEl, 0, 0, W, H);
+    // Recorte cuadrado centrado para no deformar la seta
+    ctx.drawImage(imgEl, sx, sy, side, side, 0, 0, W, H);
 
     const rgba = ctx.getImageData(0, 0, W, H).data;
     const area = W * H;
@@ -131,7 +138,6 @@ window.SetasMotor = (function () {
         (answers.himeneo === 'laminas' && seta.h === 'pliegues') ||
         (answers.himeneo === 'pliegues' && seta.h === 'laminas')
       ) {
-        // Principiantes confunden a menudo laminas con pliegues: penalizacion moderada por seguridad
         mult *= 0.72;
       } else {
         mult *= 0.25;
@@ -184,13 +190,27 @@ window.SetasMotor = (function () {
 
     onProgress && onProgress(90, 'stepAnalyzing');
     const tensor = preprocesarImagen(imgEl);
-    const inputName = sess.inputNames[0];
-    const outputName = sess.outputNames[0];
-    const outMap = await sess.run({ [inputName]: tensor });
-    const logits = outMap[outputName].data;
+    let logits;
+    let outMap = null;
+    try {
+      const inputName = sess.inputNames[0];
+      const outputName = sess.outputNames[0];
+      outMap = await sess.run({ [inputName]: tensor });
+      logits = new Float32Array(outMap[outputName].data);
+    } finally {
+      if (tensor && typeof tensor.dispose === 'function') tensor.dispose();
+      if (outMap) {
+        for (const k of Object.keys(outMap)) {
+          if (outMap[k] && typeof outMap[k].dispose === 'function') {
+            outMap[k].dispose();
+          }
+        }
+      }
+    }
+
     const probs = softmax(logits);
 
-    // Agregar probabilitats per especie unica (suma subespecies del model)
+    // Agregar probabilidades por especie unica (suma subespecies del model)
     const aggById = new Map();
     for (let i = 0; i < probs.length; i++) {
       const seta = byModelIndex.get(i);
@@ -225,7 +245,10 @@ window.SetasMotor = (function () {
 
     candidatas.sort((a, b) => b.rawScore - a.rawScore);
 
-    const masaEscala = Math.min(0.98, Math.max(0.15, masaVisualTop));
+    const top1RawVis = top25.length > 0 ? top25[0].pVis : 0;
+    const bajaConfianza = top1RawVis < 0.35 || masaVisualTop < 0.30;
+    const masaEscala = Math.min(0.98, Math.max(0.05, masaVisualTop));
+
     const top5 = candidatas.slice(0, 5).map((c) => {
       const pFinal = sumaAjustada > 0 ? (c.rawScore / sumaAjustada) * masaEscala : c.pVis;
       const pct = Math.max(1, Math.min(98, pFinal * 100));
@@ -241,10 +264,26 @@ window.SetasMotor = (function () {
       .filter((x) => x.seta.tox === 'Tóxica' || x.seta.tox === 'Muy tóxica')
       .map((x) => x.seta);
 
+    // Tambien comprobar confusiones toxicas/mortales registradas del candidato #1
+    const vistasIds = new Set(toxicasCercanas.map((s) => s.id));
+    const confusionesToxicas = [];
+    if (top5.length > 0 && Array.isArray(top5[0].seta.cf)) {
+      for (const sci of top5[0].seta.cf) {
+        const ref = bySciLower.get((sci || '').toLowerCase());
+        if (ref && (ref.tox === 'Tóxica' || ref.tox === 'Muy tóxica') && !vistasIds.has(ref.id)) {
+          vistasIds.add(ref.id);
+          confusionesToxicas.push(ref);
+        }
+      }
+    }
+
     onProgress && onProgress(100, 'stepDone');
     return {
       top3: top5.slice(0, 3),
       toxicasCercanas,
+      confusionesToxicas,
+      bajaConfianza,
+      top1VisualPct: Math.round(top1RawVis * 100),
     };
   }
 
