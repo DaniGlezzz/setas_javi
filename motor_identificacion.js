@@ -180,6 +180,21 @@ window.SetasMotor = (function () {
       }
     }
 
+    if (answers.olor && answers.olor !== 'desconocido' && seta.ol && seta.ol !== 'desconocido') {
+      if (answers.olor === seta.ol) {
+        mult *= 1.25;
+        concordancias++;
+      } else if (
+        (answers.olor === 'suave' && seta.ol === 'afrutado') ||
+        (answers.olor === 'afrutado' && seta.ol === 'suave')
+      ) {
+        mult *= 0.90;
+      } else {
+        mult *= 0.50;
+        contradicciones++;
+      }
+    }
+
     if (answers.habitat && answers.habitat !== 'desconocido' && Array.isArray(seta.hb) && seta.hb.length > 0) {
       if (seta.hb.includes(answers.habitat)) {
         mult *= 1.16;
@@ -325,7 +340,7 @@ window.SetasMotor = (function () {
       .sort((a, b) => b.pVis - a.pVis)
       .slice(0, 60);
 
-    const respuestasDadas = ['himeneo', 'anillo', 'volva', 'habitat'].filter(
+    const respuestasDadas = ['himeneo', 'anillo', 'volva', 'olor', 'habitat'].filter(
       (k) => answers[k] && answers[k] !== 'desconocido'
     ).length;
 

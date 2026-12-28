@@ -27,11 +27,12 @@
       angleHint2: '💡 Consejo: añade una 3.ª foto mostrando el pie completo y su base.',
       angleHint3: '💡 Opcional: puedes añadir 1 foto más del entorno o un detalle.',
       angleHintMax: '✓ Máximo de 4 fotos alcanzado. ¡Listo para identificar!',
-      step2Title: '4 pistas rápidas (opcional)',
+      step2Title: '5 pistas rápidas (opcional)',
       step2Hint: 'Ayudan a afinar la probabilidad. Si dudas, déjalo en "No sé".',
       q1Label: '¿Qué tiene debajo del sombrero?',
       q2Label: '¿Tiene anillo en el pie?',
       qVolvaLabel: '¿Tiene volva (saco o funda) en la base del pie?',
+      qOlorLabel: '¿A qué huele?',
       q3Label: '¿Dónde ha crecido?',
       qMesLabel: '📅 Mes de la observación (ajuste suave de temporada)',
       mesIgnore: 'Cualquier mes (no aplicar ajuste)',
@@ -40,12 +41,12 @@
       monthShort: ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'],
       monthFull: ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'],
       ecoSeasonTitle: '📅 Época del año',
-      ecoZoneTitle: '📍 Distribución real en España (GBIF)',
+      ecoZoneTitle: '📍 Ubicación de la seta',
       mapLegendFreq: 'Frecuente',
       mapLegendOcc: 'Ocasional',
       mapNoGbif: 'Sin citas registradas',
       noMonthsGbif: 'Sin meses registrados',
-      mapSourceFootnote: 'Datos extraídos de GBIF (Global Biodiversity Information Facility), base de datos internacional de biodiversidad (gbif.org).',
+      mapSourceFootnote: 'Datos extraídos de GBIF (Global Biodiversity Information Facility) y Danmarks Svampeatlas (FungiTastic).',
       mapTapHint: 'Toca una provincia para ver su nombre',
       allYear: 'Todo el año',
       fAllProv: 'Provincia: todas',
@@ -65,6 +66,12 @@
       optOtro: 'Otro / Bola / Copa',
       optYes: 'Sí tiene',
       optNo: 'No tiene',
+      optOlorSuave: 'Suave / Sin olor',
+      optOlorHarina: 'Harina / Pepino',
+      optOlorAnis: 'Anís / Almendras',
+      optOlorAfrutado: 'Afrutado / Dulce',
+      optOlorRabano: 'Rábano / Tierra',
+      optOlorDesagradable: 'Químico / Fétido',
       optPinar: 'Pinar / Coníferas',
       optCaducifolio: 'Encinar / Roble / Haya',
       optPrado: 'Prado / Hierba',
@@ -139,11 +146,12 @@
       angleHint2: '💡 Consell: afegeix una 3a foto mostrant el peu sencer i la base.',
       angleHint3: '💡 Opcional: pots afegir 1 foto més de l\'entorn o un detall.',
       angleHintMax: '✓ Màxim de 4 fotos assolit. A punt per identificar!',
-      step2Title: '4 pistes ràpides (opcional)',
+      step2Title: '5 pistes ràpides (opcional)',
       step2Hint: 'Ajuden a afinar la probabilitat. Si dubtes, deixa-ho en "No ho sé".',
       q1Label: 'Què té sota el barret?',
       q2Label: 'Té anell al peu?',
       qVolvaLabel: 'Té volva (sac o funda) a la base del peu?',
+      qOlorLabel: 'Quina olor fa?',
       q3Label: 'On ha crescut?',
       qMesLabel: "📅 Mes de l'observació (ajust suau de temporada)",
       mesIgnore: 'Qualsevol mes (no aplicar ajust)',
@@ -152,12 +160,12 @@
       monthShort: ['Gen', 'Feb', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Oct', 'Nov', 'Des'],
       monthFull: ['Gener', 'Febrer', 'Març', 'Abril', 'Maig', 'Juny', 'Juliol', 'Agost', 'Setembre', 'Octubre', 'Novembre', 'Desembre'],
       ecoSeasonTitle: "📅 Època de l'any",
-      ecoZoneTitle: '📍 Distribució real a Espanya (GBIF)',
+      ecoZoneTitle: '📍 Ubicació del bolet',
       mapLegendFreq: 'Freqüent',
       mapLegendOcc: 'Ocasional',
       mapNoGbif: 'Sense cites registrades',
       noMonthsGbif: 'Sense mesos registrats',
-      mapSourceFootnote: 'Dades extretes de GBIF (Global Biodiversity Information Facility), base de dades internacional de biodiversitat (gbif.org).',
+      mapSourceFootnote: 'Dades extretes de GBIF (Global Biodiversity Information Facility) i Danmarks Svampeatlas (FungiTastic).',
       mapTapHint: "Toca una província per veure'n el nom",
       allYear: "Tot l'any",
       fAllProv: 'Província: totes',
@@ -177,6 +185,12 @@
       optOtro: 'Altre / Bola / Copa',
       optYes: 'Sí en té',
       optNo: 'No en té',
+      optOlorSuave: 'Suau / Sense olor',
+      optOlorHarina: 'Farina / Cogombre',
+      optOlorAnis: 'Anís / Ametlles',
+      optOlorAfrutado: 'Afruitat / Dolç',
+      optOlorRabano: 'Rave / Terra',
+      optOlorDesagradable: 'Químic / Fètid',
       optPinar: 'Pineda / Coníferes',
       optCaducifolio: 'Alzinar / Roure / Faig',
       optPrado: 'Prat / Herba',
@@ -231,7 +245,7 @@
 
   const CURRENT_MONTH = new Date().getMonth() + 1;
   let lang = localStorage.getItem('setas_javi_lang') || 'es';
-  let answers = { himeneo: 'desconocido', anillo: 'desconocido', volva: 'desconocido', habitat: 'desconocido', mes: CURRENT_MONTH };
+  let answers = { himeneo: 'desconocido', anillo: 'desconocido', volva: 'desconocido', olor: 'desconocido', habitat: 'desconocido', mes: CURRENT_MONTH };
   let lastResult = null;
   let currentFilter = 'todas';
   let selectedProv = '';
@@ -1258,6 +1272,7 @@
     wirePills('qHimeneo', 'himeneo');
     wirePills('qAnillo', 'anillo');
     wirePills('qVolva', 'volva');
+    wirePills('qOlor', 'olor');
     wirePills('qHabitat', 'habitat');
 
     const qMesEl = $('qMes');
@@ -1363,6 +1378,7 @@
       resetPills('qHimeneo', 'himeneo');
       resetPills('qAnillo', 'anillo');
       resetPills('qVolva', 'volva');
+      resetPills('qOlor', 'olor');
       resetPills('qHabitat', 'habitat');
       answers.mes = CURRENT_MONTH;
       if ($('qMes')) $('qMes').value = String(CURRENT_MONTH);
