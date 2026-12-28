@@ -186,41 +186,20 @@
       <div class="card">
         <input id="searchInput" class="search-input" type="search" placeholder="Buscar en catalán, castellano o latín...">
         <div id="filterChips" class="filter-chips">
-          <button type="button" class="chip active" data-filter="destacadas" data-i18n="fDestacadas">Ibéricas clave</button>
-          <button type="button" class="chip" id="chipAllSpecies" data-filter="todas">Todas</button>
+          <button type="button" class="chip active" id="chipAllSpecies" data-filter="todas">Todas</button>
+          <button type="button" class="chip" data-filter="destacadas" data-i18n="fDestacadas">Ibéricas clave</button>
           <button type="button" class="chip" data-filter="Muy buena" data-i18n="toxMuyBuena">Muy buena</button>
           <button type="button" class="chip" data-filter="Comestible" data-i18n="toxComestible">Comestible</button>
           <button type="button" class="chip" data-filter="Tóxica" data-i18n="toxToxica">Tóxica</button>
           <button type="button" class="chip" data-filter="Muy tóxica" data-i18n="toxMuyToxica">Muy tóxica</button>
         </div>
         <div class="guide-selects">
-          <select id="filterHimeneo" class="guide-select" aria-label="Himenio">
-            <option value="" data-i18n="fAllHim">Debajo: cualquiera</option>
-            <option value="laminas" data-i18n="optLaminas">Láminas</option>
-            <option value="poros" data-i18n="optPoros">Esponja / Poros</option>
-            <option value="pliegues" data-i18n="optPliegues">Pliegues</option>
-            <option value="puas" data-i18n="optPuas">Púas</option>
-            <option value="otro" data-i18n="optOtro">Otro / Bola / Copa</option>
-          </select>
-          <select id="filterHabitat" class="guide-select" aria-label="Hábitat">
-            <option value="" data-i18n="fAllHab">Hábitat: cualquiera</option>
-            <option value="pinar" data-i18n="optPinar">Pinar / Coníferas</option>
-            <option value="caducifolio" data-i18n="optCaducifolio">Encinar / Roble / Haya</option>
-            <option value="prado" data-i18n="optPrado">Prado / Hierba</option>
-            <option value="madera" data-i18n="optMadera">Madera / Tronco</option>
-          </select>
-          <select id="filterZona" class="guide-select" aria-label="Zona geográfica"></select>
+          <select id="filterHimeneo" class="guide-select" aria-label="Himenio"></select>
+          <select id="filterHabitat" class="guide-select" aria-label="Hábitat"></select>
+          <select id="filterZona" class="guide-select" aria-label="Zona o provincia"></select>
           <select id="filterMes" class="guide-select" aria-label="Época del año"></select>
         </div>
         <p id="guideCount" class="guide-count"></p>
-      </div>
-
-      <div class="card offline-pack-card">
-        <div>
-          <strong data-i18n="offlinePackTitle">Paquete de fotos para el bosque</strong>
-          <p id="offlinePackStatus" class="hint"></p>
-        </div>
-        <button id="btnOfflinePack" class="btn btn-outline btn-sm" type="button" data-i18n="btnDownloadAll">Descargar todas</button>
       </div>
 
       <div id="guideList" class="guide-list"></div>

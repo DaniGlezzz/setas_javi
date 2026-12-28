@@ -1,4 +1,4 @@
-const CORE_CACHE = 'setas-javi-core-v10';
+const CORE_CACHE = 'setas-javi-core-v11';
 const PHOTO_CACHE = 'setas-javi-fotos-v3';
 const CORE_ASSETS = [
   "./",
@@ -11,12 +11,15 @@ const CORE_ASSETS = [
   "./icon-512.png",
   "./data/model_config.json",
   "./data/setas.json",
+  "./data/mapa_provincias.json",
   "./data/fotos_prioritarias.json",
   "./data/modelo_setas.onnx",
   "./vendor/ort/ort-wasm-simd-threaded.mjs",
   "./vendor/ort/ort-wasm-simd-threaded.wasm",
   "./vendor/ort/ort.wasm.min.js"
 ];
+
+let syncingAllPhotos = false;
 
 async function cacheConReintento(cache, url, intentos = 3) {
   for (let i = 0; i < intentos; i++) {
@@ -61,36 +64,125 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'CACHE_PRIORITY_PHOTOS') {
-    event.waitUntil(cachearPrioritarias());
+  if (
+    event.data &&
+    (event.data.type === 'CACHE_ALL_PHOTOS' || event.data.type === 'CACHE_PRIORITY_PHOTOS')
+  ) {
+    event.waitUntil(cachearTodasLasFotos());
   }
 });
 
-async function cachearPrioritarias() {
+async function notificarClientes(msg) {
+  const clients = await self.clients.matchAll({ type: 'window' });
+  for (const c of clients) {
+    c.postMessage(msg);
+  }
+}
+
+async function cachearTodasLasFotos() {
+  if (syncingAllPhotos) return;
+  syncingAllPhotos = true;
+
   try {
-    const resp = await fetch('./data/fotos_prioritarias.json');
-    if (!resp.ok) return;
-    const files = await resp.json();
-    const cache = await caches.open(PHOTO_CACHE);
-    for (let i = 0; i < files.length; i += 10) {
-      const batch = files.slice(i, i + 10);
+    const coreCache = await caches.open(CORE_CACHE);
+    const photoCache = await caches.open(PHOTO_CACHE);
+
+    // 1. Obtener lista completa de fotos desde setas.json (priorizando las clave primero)
+    let setasResp = await coreCache.match('./data/setas.json');
+    if (!setasResp) setasResp = await fetch('./data/setas.json');
+    if (!setasResp || !setasResp.ok) return;
+    const setas = await setasResp.json();
+
+    const orderedFiles = [];
+    const seen = new Set();
+
+    // Primero las especies curadas / prioritarias
+    for (const s of setas) {
+      if (s.img && (s.v || s.p)) {
+        const fn = `${s.id}.webp`;
+        if (!seen.has(fn)) {
+          seen.add(fn);
+          orderedFiles.push(fn);
+        }
+      }
+    }
+    // Luego el resto de especies con foto
+    for (const s of setas) {
+      if (s.img) {
+        const fn = `${s.id}.webp`;
+        if (!seen.has(fn)) {
+          seen.add(fn);
+          orderedFiles.push(fn);
+        }
+      }
+    }
+
+    const total = orderedFiles.length;
+    if (!total) return;
+
+    // Comprobar cuales ya estan en cache para reanudar sin repetir descargas
+    const existingKeys = await photoCache.keys();
+    const cachedSet = new Set();
+    for (const req of existingKeys) {
+      const m = req.url.match(/\/data\/fotos\/([^/?#]+)$/);
+      if (m) cachedSet.add(m[1]);
+    }
+
+    const pending = orderedFiles.filter((fn) => !cachedSet.has(fn));
+    let saved = total - pending.length;
+
+    if (pending.length === 0) {
+      await notificarClientes({ type: 'PHOTOS_SYNC_STATUS', saved: total, total, done: true });
+      return;
+    }
+
+    await notificarClientes({ type: 'PHOTOS_SYNC_STATUS', saved, total, done: false });
+
+    let consecutiveFails = 0;
+    const BATCH = 14;
+    for (let i = 0; i < pending.length; i += BATCH) {
+      const batch = pending.slice(i, i + BATCH);
+      let okInBatch = 0;
       await Promise.allSettled(
         batch.map(async (fn) => {
           const url = './data/fotos/' + fn;
-          const hit = await cache.match(url);
-          if (!hit) {
-            const r = await fetch(url);
-            if (r.ok) await cache.put(url, r);
+          const r = await fetch(url);
+          if (r.ok) {
+            await photoCache.put(url, r);
+            okInBatch++;
           }
         })
       );
+
+      if (okInBatch === 0) {
+        consecutiveFails++;
+        // Si no hay red, pausar silenciosamente hasta la proxima conexion
+        if (consecutiveFails >= 3) break;
+      } else {
+        consecutiveFails = 0;
+        saved = Math.min(total, saved + okInBatch);
+      }
+
+      if ((i / BATCH) % 3 === 0 || saved >= total) {
+        await notificarClientes({
+          type: 'PHOTOS_SYNC_STATUS',
+          saved,
+          total,
+          done: saved >= total,
+        });
+      }
     }
-    const clients = await self.clients.matchAll({ type: 'window' });
-    for (const c of clients) {
-      c.postMessage({ type: 'PRIORITY_PHOTOS_DONE' });
-    }
+
+    await notificarClientes({
+      type: 'PHOTOS_SYNC_STATUS',
+      saved,
+      total,
+      done: saved >= total,
+    });
   } catch (_) {
     // Silencioso si no hay red
+  } finally {
+    syncingAllPhotos = false;
   }
 }
 

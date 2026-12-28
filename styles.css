@@ -820,16 +820,16 @@ body {
 
 .eco-geo-wrap {
   display: grid;
-  grid-template-columns: 146px 1fr;
+  grid-template-columns: 192px 1fr;
   gap: 10px;
-  align-items: center;
+  align-items: start;
 }
 
 .iberia-map-box {
   background: #ffffff;
   border: 1px solid #d4e4d8;
   border-radius: 10px;
-  padding: 5px 6px 4px;
+  padding: 6px 6px 5px;
   text-align: center;
 }
 
@@ -839,26 +839,43 @@ body {
   display: block;
 }
 
-.iberia-region {
-  fill: #e3eae5;
-  stroke: #ffffff;
-  stroke-width: 1.7;
-  stroke-linejoin: round;
-  transition: fill 0.15s ease;
+.iberia-can-box {
+  fill: #f6faf7;
+  stroke: #c5d9cb;
+  stroke-width: 0.9;
 }
 
-.iberia-region.active {
+.iberia-prov {
+  fill: #e4ebe6;
+  stroke: #ffffff;
+  stroke-width: 0.72;
+  stroke-linejoin: round;
+  cursor: pointer;
+  transition: fill 0.14s ease, opacity 0.14s ease;
+}
+
+.iberia-prov.active {
   fill: #146c43;
   stroke: #ffffff;
+  stroke-width: 0.8;
+}
+
+.iberia-prov:hover {
+  opacity: 0.82;
+}
+
+.iberia-prov.selected-prov {
+  stroke: #d95f2b;
   stroke-width: 1.8;
 }
 
 .iberia-map-legend {
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
-  margin-top: 2px;
-  font-size: 0.68rem;
+  margin-top: 3px;
+  font-size: 0.69rem;
   font-weight: 700;
   color: #14532d;
 }
@@ -869,6 +886,15 @@ body {
   border-radius: 3px;
   background: #146c43;
   display: inline-block;
+  flex-shrink: 0;
+}
+
+.iberia-prov-tip {
+  margin-top: 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--primary);
+  min-height: 16px;
 }
 
 .zone-chips {
@@ -893,13 +919,14 @@ body {
   border-color: #146c43;
 }
 
-@media (max-width: 380px) {
+@media (max-width: 460px) {
   .eco-geo-wrap {
     grid-template-columns: 1fr;
   }
   .iberia-map-box {
-    max-width: 190px;
+    max-width: 260px;
     margin: 0 auto;
+    width: 100%;
   }
 }
 

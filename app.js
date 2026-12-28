@@ -5,6 +5,8 @@
   const I18N = {
     es: {
       offlineReady: 'Modo sin conexión listo',
+      offlineReadyPhotos: (total) => `Modo sin conexión listo (${total} fotos)`,
+      offlineSyncingPhotos: (saved, total) => `Sincronizando fotos (${saved}/${total})...`,
       offlineLoading: 'Preparando modo sin conexión...',
       offlineLocal: 'Modo local',
       safetyStrip: '⚠️ Ninguna aplicación sustituye a un experto antes de consumir setas silvestres.',
@@ -39,10 +41,15 @@
       monthShort: ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'],
       monthFull: ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'],
       ecoSeasonTitle: '📅 Época del año',
-      ecoZoneTitle: '📍 Zonas más frecuentes',
-      mapLegendActive: 'Mayor presencia',
+      ecoZoneTitle: '📍 Distribución por provincias',
+      mapLegendActive: (n) => `Mayor presencia (${n} prov.)`,
+      mapTapHint: 'Toca una provincia para ver su nombre',
+      provPresent: 'Presencia frecuente',
+      provRare: 'Menos frecuente',
       allYear: 'Todo el año',
-      fAllZona: 'Zona: cualquiera',
+      fAllZona: 'Zona / Provincia: todas',
+      fGroupZonas: 'Zonas ibéricas',
+      fGroupProvs: 'Por provincia (España)',
       fAllMes: 'Época: cualquiera',
       fMesNow: '📅 En temporada ahora',
       fSeasonSpring: '🌱 Primavera (Mar–May)',
@@ -133,6 +140,8 @@
     },
     ca: {
       offlineReady: 'Mode sense connexió a punt',
+      offlineReadyPhotos: (total) => `Mode sense connexió a punt (${total} fotos)`,
+      offlineSyncingPhotos: (saved, total) => `Sincronitzant fotos (${saved}/${total})...`,
       offlineLoading: 'Preparant mode sense connexió...',
       offlineLocal: 'Mode local',
       safetyStrip: '⚠️ Cap aplicació substitueix un expert abans de consumir bolets silvestres.',
@@ -167,10 +176,15 @@
       monthShort: ['Gen', 'Feb', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Oct', 'Nov', 'Des'],
       monthFull: ['Gener', 'Febrer', 'Març', 'Abril', 'Maig', 'Juny', 'Juliol', 'Agost', 'Setembre', 'Octubre', 'Novembre', 'Desembre'],
       ecoSeasonTitle: "📅 Època de l'any",
-      ecoZoneTitle: '📍 Zones més freqüents',
-      mapLegendActive: 'Major presència',
+      ecoZoneTitle: '📍 Distribució per províncies',
+      mapLegendActive: (n) => `Major presència (${n} prov.)`,
+      mapTapHint: 'Toca una província per veure el nom',
+      provPresent: 'Presència freqüent',
+      provRare: 'Menys freqüent',
       allYear: "Tot l'any",
-      fAllZona: 'Zona: qualsevol',
+      fAllZona: 'Zona / Província: totes',
+      fGroupZonas: 'Zones ibèriques',
+      fGroupProvs: 'Per província (Espanya)',
       fAllMes: 'Època: qualsevol',
       fMesNow: '📅 En temporada ara',
       fSeasonSpring: '🌱 Primavera (Mar–Mai)',
@@ -264,14 +278,16 @@
   const CURRENT_MONTH = new Date().getMonth() + 1;
   let lang = localStorage.getItem('setas_javi_lang') || 'es';
   let offlineState = 'loading';
+  let photoSyncState = { saved: 0, total: 0, done: false };
   let answers = { himeneo: 'desconocido', anillo: 'desconocido', volva: 'desconocido', habitat: 'desconocido', mes: CURRENT_MONTH };
   let lastResult = null;
-  let currentFilter = 'destacadas';
+  let currentFilter = 'todas';
   let guideRendered = 0;
   let guideFiltered = [];
   let userPhotos = [];
   let selectedCompareIdx = 0;
-  let downloadingPack = false;
+  let provincesMapData = null;
+  let provinceByCode = new Map();
 
   const $ = (id) => document.getElementById(id);
 
@@ -308,9 +324,19 @@
   function renderOfflineBadge() {
     const t = I18N[lang];
     const badge = $('offlineBadge');
-    if (offlineState === 'ready') badge.textContent = '✓ ' + t.offlineReady;
-    else if (offlineState === 'local') badge.textContent = t.offlineLocal;
-    else badge.textContent = t.offlineLoading;
+    if (offlineState === 'local') {
+      badge.textContent = t.offlineLocal;
+    } else if (offlineState === 'ready') {
+      if (photoSyncState.total > 0 && photoSyncState.done) {
+        badge.textContent = '✓ ' + t.offlineReadyPhotos(fmtNum(photoSyncState.total));
+      } else if (photoSyncState.total > 0 && photoSyncState.saved < photoSyncState.total) {
+        badge.textContent = t.offlineSyncingPhotos(fmtNum(photoSyncState.saved), fmtNum(photoSyncState.total));
+      } else {
+        badge.textContent = '✓ ' + t.offlineReady;
+      }
+    } else {
+      badge.textContent = t.offlineLoading;
+    }
   }
 
   function updateAllSpeciesChip() {
@@ -320,92 +346,213 @@
     chip.textContent = all.length ? `${lbl} (${fmtNum(all.length)})` : lbl;
   }
 
-  async function actualizarEstadoOfflineFotos() {
-    if (downloadingPack) return;
-    const conFoto = window.SetasMotor.getSpecies().filter((s) => s.img);
-    const total = conFoto.length;
+  async function comprobarCacheFotosInicial() {
+    if (!('caches' in window)) return;
+    const total = window.SetasMotor.getSpecies().filter((s) => s.img).length;
     if (!total) return;
-
-    const btn = $('btnOfflinePack');
-    const status = $('offlinePackStatus');
-    const t = I18N[lang];
-
-    if (!('caches' in window)) {
-      status.textContent = t.offlinePackState(0, fmtNum(total));
-      btn.classList.add('hidden');
-      return;
-    }
-
     try {
       const cache = await caches.open(PHOTO_CACHE_NAME);
       const keys = await cache.keys();
-      const fotoUrls = new Set();
+      let saved = 0;
       for (const req of keys) {
-        if (req.url.includes('/data/fotos/')) fotoUrls.add(req.url);
+        if (req.url.includes('/data/fotos/')) saved++;
       }
-      const saved = Math.min(fotoUrls.size, total);
-      const rest = Math.max(0, total - saved);
-
-      if (rest === 0) {
-        status.textContent = t.allPhotosReady(fmtNum(total));
-        btn.classList.add('hidden');
-      } else {
-        status.textContent = t.offlinePackState(fmtNum(saved), fmtNum(total));
-        btn.textContent = saved > 0 ? t.btnDownloadRest(fmtNum(rest)) : t.btnDownloadAll;
-        btn.classList.remove('hidden');
-        btn.disabled = false;
-      }
+      saved = Math.min(saved, total);
+      photoSyncState = { saved, total, done: saved >= total };
+      renderOfflineBadge();
     } catch (_) {
-      status.textContent = t.offlinePackState(0, fmtNum(total));
+      // Ignorar si cache API falla
     }
   }
 
-  function populateSeasonAndZoneSelects() {
+  async function cargarMapaProvincias() {
+    if (provincesMapData) return provincesMapData;
+    try {
+      const resp = await fetch('./data/mapa_provincias.json');
+      if (!resp.ok) return null;
+      provincesMapData = await resp.json();
+      provinceByCode = new Map();
+      for (const p of provincesMapData.provinces || []) {
+        provinceByCode.set(p.c, p);
+      }
+    } catch (err) {
+      console.warn('Mapa provincias aviso:', err);
+    }
+    return provincesMapData;
+  }
+
+  function populateIdentifyMonthSelect() {
     const t = I18N[lang];
-
-    // 1. Selector de mes en Paso 2 (Identificar)
     const qMes = $('qMes');
-    if (qMes) {
-      const prevVal = answers.mes === 'desconocido' ? 'desconocido' : String(answers.mes || CURRENT_MONTH);
-      let opts = `<option value="desconocido">${escapeHtml(t.mesIgnore)}</option>`;
-      for (let m = 1; m <= 12; m++) {
-        const suffix = m === CURRENT_MONTH ? t.mesCurrentSuffix : '';
-        opts += `<option value="${m}">${escapeHtml(t.monthFull[m - 1] + suffix)}</option>`;
-      }
-      qMes.innerHTML = opts;
-      qMes.value = prevVal;
+    if (!qMes) return;
+    const prevVal = answers.mes === 'desconocido' ? 'desconocido' : String(answers.mes || CURRENT_MONTH);
+    let opts = `<option value="desconocido">${escapeHtml(t.mesIgnore)}</option>`;
+    for (let m = 1; m <= 12; m++) {
+      const suffix = m === CURRENT_MONTH ? t.mesCurrentSuffix : '';
+      opts += `<option value="${m}">${escapeHtml(t.monthFull[m - 1] + suffix)}</option>`;
+    }
+    qMes.innerHTML = opts;
+    qMes.value = prevVal;
+  }
+
+  function matchesChipAndQuery(s, filterChip, q, hasExtra) {
+    if (filterChip === 'destacadas' && !hasExtra) {
+      if (!s.v && !s.p) return false;
+    } else if (filterChip === 'destacadas' && hasExtra) {
+      if (!s.v && !s.p) return false;
+    } else if (filterChip !== 'todas') {
+      if (s.tox !== filterChip) return false;
+    }
+    if (!q) return true;
+    return (
+      normText(s.sci).includes(q) ||
+      normText(s.ca).includes(q) ||
+      normText(s.es).includes(q)
+    );
+  }
+
+  function matchesZoneFilter(seta, fZona) {
+    if (!fZona) return true;
+    const zs = Array.isArray(seta.z) ? seta.z : [];
+    if (zs.includes('amplia')) return true;
+    if (fZona.startsWith('z:')) {
+      return zs.includes(fZona.slice(2));
+    }
+    if (fZona.startsWith('p:')) {
+      const prov = provinceByCode.get(fZona.slice(2));
+      if (!prov) return true;
+      return prov.z.some((zk) => zs.includes(zk));
+    }
+    return zs.includes(fZona);
+  }
+
+  function populateGuideFiltersWithCounts() {
+    const t = I18N[lang];
+    const all = window.SetasMotor.getSpecies();
+    const q = normText($('searchInput').value.trim());
+    const fHim = $('filterHimeneo') ? $('filterHimeneo').value : '';
+    const fHab = $('filterHabitat') ? $('filterHabitat').value : '';
+    const fZona = $('filterZona') ? $('filterZona').value : '';
+    const fMes = $('filterMes') ? $('filterMes').value : '';
+
+    // Base filtrada por chip y texto de busqueda
+    const baseList = all.filter((s) => matchesChipAndQuery(s, currentFilter, q, true));
+
+    // 1. Himenio (respetando habitat, zona y mes)
+    const himEl = $('filterHimeneo');
+    if (himEl) {
+      const pool = baseList.filter(
+        (s) =>
+          (!fHab || (Array.isArray(s.hb) && s.hb.includes(fHab))) &&
+          matchesZoneFilter(s, fZona) &&
+          matchesMonthFilter(s, fMes)
+      );
+      const himOpts = [
+        ['', t.fAllHim, pool.length],
+        ['laminas', t.optLaminas, pool.filter((s) => s.h === 'laminas').length],
+        ['poros', t.optPoros, pool.filter((s) => s.h === 'poros').length],
+        ['pliegues', t.optPliegues, pool.filter((s) => s.h === 'pliegues').length],
+        ['puas', t.optPuas, pool.filter((s) => s.h === 'puas').length],
+        ['otro', t.optOtro, pool.filter((s) => s.h === 'otro').length],
+      ];
+      himEl.innerHTML = himOpts
+        .map(([val, lbl, cnt]) => `<option value="${val}">${escapeHtml(lbl)} (${fmtNum(cnt)})</option>`)
+        .join('');
+      himEl.value = fHim;
     }
 
-    // 2. Selector de Zona en Guia
-    const fZona = $('filterZona');
-    if (fZona) {
-      const prevZ = fZona.value || '';
+    // 2. Habitat (respetando himenio, zona y mes)
+    const habEl = $('filterHabitat');
+    if (habEl) {
+      const pool = baseList.filter(
+        (s) =>
+          (!fHim || s.h === fHim) &&
+          matchesZoneFilter(s, fZona) &&
+          matchesMonthFilter(s, fMes)
+      );
+      const habOpts = [
+        ['', t.fAllHab, pool.length],
+        ['pinar', t.optPinar, pool.filter((s) => Array.isArray(s.hb) && s.hb.includes('pinar')).length],
+        ['caducifolio', t.optCaducifolio, pool.filter((s) => Array.isArray(s.hb) && s.hb.includes('caducifolio')).length],
+        ['prado', t.optPrado, pool.filter((s) => Array.isArray(s.hb) && s.hb.includes('prado')).length],
+        ['madera', t.optMadera, pool.filter((s) => Array.isArray(s.hb) && s.hb.includes('madera')).length],
+      ];
+      habEl.innerHTML = habOpts
+        .map(([val, lbl, cnt]) => `<option value="${val}">${escapeHtml(lbl)} (${fmtNum(cnt)})</option>`)
+        .join('');
+      habEl.value = fHab;
+    }
+
+    // 3. Zona / Provincia (respetando himenio, habitat y mes)
+    const zonaEl = $('filterZona');
+    if (zonaEl) {
+      const pool = baseList.filter(
+        (s) =>
+          (!fHim || s.h === fHim) &&
+          (!fHab || (Array.isArray(s.hb) && s.hb.includes(fHab))) &&
+          matchesMonthFilter(s, fMes)
+      );
       const zoneKeys = ['pirineo', 'cantabrico', 'mediterraneo', 'sistemas', 'sur'];
-      let zOpts = `<option value="">${escapeHtml(t.fAllZona)}</option>`;
-      for (const zk of zoneKeys) {
-        zOpts += `<option value="${zk}">${escapeHtml(t.zones[zk])}</option>`;
+      const zGroupHtml = zoneKeys
+        .map((zk) => {
+          const cnt = pool.filter((s) => matchesZoneFilter(s, 'z:' + zk)).length;
+          return `<option value="z:${zk}">${escapeHtml(t.zones[zk])} (${fmtNum(cnt)})</option>`;
+        })
+        .join('');
+
+      let pGroupHtml = '';
+      if (provincesMapData && Array.isArray(provincesMapData.provinces)) {
+        const sortedProvs = provincesMapData.provinces
+          .slice()
+          .sort((a, b) => (lang === 'ca' ? a.ca : a.es).localeCompare(lang === 'ca' ? b.ca : b.es, lang));
+        pGroupHtml = `
+          <optgroup label="${escapeHtml(t.fGroupProvs)}">
+            ${sortedProvs
+              .map((p) => {
+                const pname = lang === 'ca' ? p.ca : p.es;
+                const cnt = pool.filter((s) => matchesZoneFilter(s, 'p:' + p.c)).length;
+                return `<option value="p:${p.c}">${escapeHtml(pname)} (${fmtNum(cnt)})</option>`;
+              })
+              .join('')}
+          </optgroup>
+        `;
       }
-      fZona.innerHTML = zOpts;
-      fZona.value = prevZ;
+
+      zonaEl.innerHTML = `
+        <option value="">${escapeHtml(t.fAllZona)} (${fmtNum(pool.length)})</option>
+        <optgroup label="${escapeHtml(t.fGroupZonas)}">${zGroupHtml}</optgroup>
+        ${pGroupHtml}
+      `;
+      zonaEl.value = fZona;
     }
 
-    // 3. Selector de Epoca/Mes en Guia
-    const fMes = $('filterMes');
-    if (fMes) {
-      const prevM = fMes.value || '';
-      let mOpts = `
-        <option value="">${escapeHtml(t.fAllMes)}</option>
-        <option value="ahora">${escapeHtml(t.fMesNow)} (${escapeHtml(t.monthShort[CURRENT_MONTH - 1])})</option>
-        <option value="primavera">${escapeHtml(t.fSeasonSpring)}</option>
-        <option value="verano">${escapeHtml(t.fSeasonSummer)}</option>
-        <option value="otono">${escapeHtml(t.fSeasonAutumn)}</option>
-        <option value="invierno">${escapeHtml(t.fSeasonWinter)}</option>
-      `;
+    // 4. Epoca / Meses (respetando himenio, habitat y zona)
+    const mesEl = $('filterMes');
+    if (mesEl) {
+      const pool = baseList.filter(
+        (s) =>
+          (!fHim || s.h === fHim) &&
+          (!fHab || (Array.isArray(s.hb) && s.hb.includes(fHab))) &&
+          matchesZoneFilter(s, fZona)
+      );
+      const mesItems = [
+        ['', t.fAllMes],
+        ['ahora', `${t.fMesNow} · ${t.monthShort[CURRENT_MONTH - 1]}`],
+        ['primavera', t.fSeasonSpring],
+        ['verano', t.fSeasonSummer],
+        ['otono', t.fSeasonAutumn],
+        ['invierno', t.fSeasonWinter],
+      ];
       for (let m = 1; m <= 12; m++) {
-        mOpts += `<option value="${m}">${escapeHtml(t.monthFull[m - 1])}</option>`;
+        mesItems.push([String(m), t.monthFull[m - 1]]);
       }
-      fMes.innerHTML = mOpts;
-      fMes.value = prevM;
+      mesEl.innerHTML = mesItems
+        .map(([val, lbl]) => {
+          const cnt = val ? pool.filter((s) => matchesMonthFilter(s, val)).length : pool.length;
+          return `<option value="${val}">${escapeHtml(lbl)} (${fmtNum(cnt)})</option>`;
+        })
+        .join('');
+      mesEl.value = fMes;
     }
   }
 
@@ -437,36 +584,37 @@
       .join(', ');
   }
 
-  const IBERIA_PATHS = {
-    cantabrico: 'M30.2,61.6L29.3,51.3L22.6,37.5L28.4,28.4L45.1,18.7L61.8,22.6L86.4,22.6L108.4,25.6L118.9,24.7L133.8,26.5L154.4,27.2L154.9,42.1L140.0,41.0L118.9,41.0L97.8,41.0L76.7,45.6L59.2,54.7L43.3,60.5Z',
-    pirineo: 'M154.4,27.2L171.6,34.1L187.4,41.7L204.1,41.0L216.4,45.6L233.1,47.9L244.0,50.8L241.1,54.7L227.9,57.7L211.2,60.9L193.6,65.1L183.9,62.8L168.1,53.6L154.9,42.1Z',
-    mediterraneo: 'M241.1,54.7L238.4,63.9L224.0,72.4L207.7,78.8L200.6,88.0L189.2,100.6L180.1,116.7L188.3,132.7L177.3,142.6L172.5,159.1L153.2,167.1L147.9,158.0L151.4,143.1L157.6,125.9L164.6,112.1L172.5,97.2L183.9,81.1L193.6,65.1L211.2,60.9L227.9,57.7Z M227.0,113.2L234.0,106.8L246.3,109.8L242.8,119.0L232.8,117.4Z M252.8,103.6L261.3,105.0L260.4,108.6L253.4,106.8Z M207.1,127.0L213.8,124.7L212.9,130.4L206.8,130.2Z',
-    sistemas: 'M23.1,132.7L19.1,131.6L20.5,119.0L30.2,99.5L33.2,77.7L30.2,61.6L43.3,60.5L59.2,54.7L76.7,45.6L97.8,41.0L118.9,41.0L140.0,41.0L154.9,42.1L168.1,53.6L183.9,62.8L193.6,65.1L183.9,81.1L172.5,97.2L164.6,112.1L157.6,125.9L143.5,122.9L122.4,120.1L94.3,117.4L66.2,119.7L43.3,124.7Z',
-    sur: 'M153.2,167.1L147.4,179.3L123.3,178.8L107.5,180.2L92.6,192.4L87.3,195.4L75.3,184.4L64.4,169.4L47.7,172.4L27.9,172.4L31.0,151.1L23.1,132.7L43.3,124.7L66.2,119.7L94.3,117.4L122.4,120.1L143.5,122.9L157.6,125.9L151.4,143.1L147.9,158.0Z',
-  };
-
   function buildIberiaMapHtml(zones) {
+    if (!provincesMapData || !Array.isArray(provincesMapData.provinces)) return '';
     const t = I18N[lang];
     const zSet = new Set(Array.isArray(zones) ? zones : []);
     const isAll = zSet.has('amplia');
-    const order = ['cantabrico', 'pirineo', 'sistemas', 'mediterraneo', 'sur'];
-    const pathsHtml = order
-      .map((zk) => {
-        const active = isAll || zSet.has(zk);
-        const label = t.zones[zk] || zk;
-        return `<path class="iberia-region${active ? ' active' : ''}" d="${IBERIA_PATHS[zk]}"><title>${escapeHtml(label)}</title></path>`;
+
+    let activeCount = 0;
+    const pathsHtml = provincesMapData.provinces
+      .map((p) => {
+        const active = isAll || p.z.some((zk) => zSet.has(zk));
+        if (active) activeCount++;
+        const pname = lang === 'ca' ? p.ca : p.es;
+        const statusTxt = active ? t.provPresent : t.provRare;
+        return `<path class="iberia-prov${active ? ' active' : ''}" d="${p.d}" data-prov-name="${escapeHtml(pname)}"><title>${escapeHtml(pname)} — ${escapeHtml(statusTxt)}</title></path>`;
       })
       .join('');
 
+    const [bx, by, bw, bh] = provincesMapData.canBox || [4, 202, 70, 38];
+    const canBoxHtml = `<rect class="iberia-can-box" x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="4"></rect>`;
+
     return `
       <div class="iberia-map-box">
-        <svg class="iberia-map-svg" viewBox="0 0 280 215" role="img" aria-label="${escapeHtml(t.ecoZoneTitle)}">
+        <svg class="iberia-map-svg" viewBox="${escapeHtml(provincesMapData.viewBox || '0 0 320 245')}" role="img" aria-label="${escapeHtml(t.ecoZoneTitle)}">
+          ${canBoxHtml}
           ${pathsHtml}
         </svg>
         <div class="iberia-map-legend">
           <span class="iberia-legend-dot"></span>
-          <span>${escapeHtml(t.mapLegendActive)}</span>
+          <span>${escapeHtml(t.mapLegendActive(activeCount))}</span>
         </div>
+        <div class="iberia-prov-tip">${escapeHtml(t.mapTapHint)}</div>
       </div>
     `;
   }
@@ -534,11 +682,10 @@
       if (typeof t[k] === 'string') el.innerHTML = t[k];
     });
 
-    populateSeasonAndZoneSelects();
+    populateIdentifyMonthSelect();
     renderOfflineBadge();
     renderPhotoSlots();
     updateAllSpeciesChip();
-    actualizarEstadoOfflineFotos();
     if (lastResult) renderResults(lastResult);
     renderGuide(true);
   }
@@ -969,33 +1116,22 @@
   function renderGuide(reset) {
     const all = window.SetasMotor.getSpecies();
     if (!all.length) return;
-    const q = normText($('searchInput').value.trim());
-    const fHim = $('filterHimeneo').value;
-    const fHab = $('filterHabitat').value;
-    const fZona = $('filterZona') ? $('filterZona').value : '';
-    const fMes = $('filterMes') ? $('filterMes').value : '';
-    const hasExtraFilter = Boolean(q || fHim || fHab || fZona || fMes);
 
     if (reset) {
+      populateGuideFiltersWithCounts();
+      const q = normText($('searchInput').value.trim());
+      const fHim = $('filterHimeneo') ? $('filterHimeneo').value : '';
+      const fHab = $('filterHabitat') ? $('filterHabitat').value : '';
+      const fZona = $('filterZona') ? $('filterZona').value : '';
+      const fMes = $('filterMes') ? $('filterMes').value : '';
+
       guideFiltered = all.filter((s) => {
-        if (currentFilter === 'destacadas' && !hasExtraFilter) {
-          if (!s.v && !s.p) return false;
-        } else if (currentFilter !== 'todas' && currentFilter !== 'destacadas') {
-          if (s.tox !== currentFilter) return false;
-        }
+        if (!matchesChipAndQuery(s, currentFilter, q, true)) return false;
         if (fHim && s.h !== fHim) return false;
         if (fHab && (!Array.isArray(s.hb) || !s.hb.includes(fHab))) return false;
-        if (fZona) {
-          const zs = Array.isArray(s.z) ? s.z : [];
-          if (!zs.includes(fZona) && !zs.includes('amplia')) return false;
-        }
+        if (fZona && !matchesZoneFilter(s, fZona)) return false;
         if (fMes && !matchesMonthFilter(s, fMes)) return false;
-        if (!q) return true;
-        return (
-          normText(s.sci).includes(q) ||
-          normText(s.ca).includes(q) ||
-          normText(s.es).includes(q)
-        );
+        return true;
       });
 
       guideFiltered.sort((a, b) => {
@@ -1049,39 +1185,6 @@
     $('btnLoadMore').classList.toggle('hidden', guideRendered >= guideFiltered.length);
   }
 
-  async function descargarTodasLasFotosOffline() {
-    if (!('caches' in window) || downloadingPack) return;
-    downloadingPack = true;
-    const btn = $('btnOfflinePack');
-    const status = $('offlinePackStatus');
-    btn.disabled = true;
-
-    try {
-      const cache = await caches.open(PHOTO_CACHE_NAME);
-      const conFoto = window.SetasMotor.getSpecies().filter((s) => s.img);
-      let done = 0;
-
-      for (let i = 0; i < conFoto.length; i += 12) {
-        const lote = conFoto.slice(i, i + 12);
-        await Promise.allSettled(
-          lote.map(async (s) => {
-            const url = `./data/fotos/${s.id}.webp`;
-            const hit = await cache.match(url);
-            if (!hit) {
-              const r = await fetch(url);
-              if (r.ok) await cache.put(url, r);
-            }
-          })
-        );
-        done += lote.length;
-        status.textContent = `${I18N[lang].downloadingPhotos}: ${fmtNum(done)} / ${fmtNum(conFoto.length)}`;
-      }
-    } finally {
-      downloadingPack = false;
-      await actualizarEstadoOfflineFotos();
-    }
-  }
-
   async function initServiceWorker() {
     if (!('serviceWorker' in navigator)) {
       offlineState = 'ready';
@@ -1089,17 +1192,31 @@
       return;
     }
     navigator.serviceWorker.addEventListener('message', (event) => {
-      if (event.data && event.data.type === 'PRIORITY_PHOTOS_DONE') {
-        actualizarEstadoOfflineFotos();
+      if (event.data && event.data.type === 'PHOTOS_SYNC_STATUS') {
+        photoSyncState = {
+          saved: event.data.saved || 0,
+          total: event.data.total || 0,
+          done: Boolean(event.data.done),
+        };
+        renderOfflineBadge();
       }
     });
+    const triggerAutoCache = async () => {
+      try {
+        const reg = await navigator.serviceWorker.ready;
+        if (reg && reg.active) {
+          reg.active.postMessage({ type: 'CACHE_ALL_PHOTOS' });
+        }
+      } catch (_) {}
+    };
+    window.addEventListener('online', triggerAutoCache);
     try {
       const reg = await navigator.serviceWorker.register('./sw.js');
       await navigator.serviceWorker.ready;
       offlineState = 'ready';
       renderOfflineBadge();
       if (reg.active) {
-        reg.active.postMessage({ type: 'CACHE_PRIORITY_PHOTOS' });
+        reg.active.postMessage({ type: 'CACHE_ALL_PHOTOS' });
       }
     } catch (err) {
       console.warn('SW aviso:', err);
@@ -1210,6 +1327,21 @@
     });
 
     document.body.addEventListener('click', (e) => {
+      const provPath = e.target.closest('.iberia-prov');
+      if (provPath) {
+        const box = provPath.closest('.iberia-map-box');
+        if (box) {
+          box.querySelectorAll('.iberia-prov.selected-prov').forEach((p) => p.classList.remove('selected-prov'));
+          provPath.classList.add('selected-prov');
+          const tip = box.querySelector('.iberia-prov-tip');
+          if (tip) {
+            const pname = provPath.dataset.provName || '';
+            const isAct = provPath.classList.contains('active');
+            tip.textContent = `📍 ${pname} · ${isAct ? I18N[lang].provPresent : I18N[lang].provRare}`;
+          }
+        }
+        return;
+      }
       const chip = e.target.closest('.conf-chip');
       if (chip) {
         const found = window.SetasMotor.findBySci(chip.dataset.sci);
@@ -1244,7 +1376,6 @@
       $('tabIdentificar').classList.remove('active');
       $('viewGuia').classList.add('active');
       $('viewIdentificar').classList.remove('active');
-      actualizarEstadoOfflineFotos();
     });
 
     $('searchInput').addEventListener('input', () => renderGuide(true));
@@ -1261,7 +1392,6 @@
       renderGuide(true);
     });
     $('btnLoadMore').addEventListener('click', () => renderGuide(false));
-    $('btnOfflinePack').addEventListener('click', descargarTodasLasFotosOffline);
 
     const closeModals = () => {
       $('detailModal').classList.add('hidden');
@@ -1272,10 +1402,13 @@
     document.querySelectorAll('.modal-backdrop').forEach((b) => b.addEventListener('click', closeModals));
 
     applyLang();
-    await window.SetasMotor.cargarDatos();
+    await Promise.all([
+      window.SetasMotor.cargarDatos(),
+      cargarMapaProvincias(),
+    ]);
     updateAllSpeciesChip();
     renderGuide(true);
-    await actualizarEstadoOfflineFotos();
+    await comprobarCacheFotosInicial();
     initServiceWorker();
   }
 
