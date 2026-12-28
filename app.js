@@ -277,7 +277,6 @@
 
   const CURRENT_MONTH = new Date().getMonth() + 1;
   let lang = localStorage.getItem('setas_javi_lang') || 'es';
-  let offlineState = 'loading';
   let photoSyncState = { saved: 0, total: 0, done: false };
   let answers = { himeneo: 'desconocido', anillo: 'desconocido', volva: 'desconocido', habitat: 'desconocido', mes: CURRENT_MONTH };
   let lastResult = null;
@@ -321,48 +320,11 @@
     }
   }
 
-  function renderOfflineBadge() {
-    const t = I18N[lang];
-    const badge = $('offlineBadge');
-    if (offlineState === 'local') {
-      badge.textContent = t.offlineLocal;
-    } else if (offlineState === 'ready') {
-      if (photoSyncState.total > 0 && photoSyncState.done) {
-        badge.textContent = '✓ ' + t.offlineReadyPhotos(fmtNum(photoSyncState.total));
-      } else if (photoSyncState.total > 0 && photoSyncState.saved < photoSyncState.total) {
-        badge.textContent = t.offlineSyncingPhotos(fmtNum(photoSyncState.saved), fmtNum(photoSyncState.total));
-      } else {
-        badge.textContent = '✓ ' + t.offlineReady;
-      }
-    } else {
-      badge.textContent = t.offlineLoading;
-    }
-  }
-
   function updateAllSpeciesChip() {
     const all = window.SetasMotor.getSpecies();
     const chip = $('chipAllSpecies');
     const lbl = I18N[lang].fTodas;
     chip.textContent = all.length ? `${lbl} (${fmtNum(all.length)})` : lbl;
-  }
-
-  async function comprobarCacheFotosInicial() {
-    if (!('caches' in window)) return;
-    const total = window.SetasMotor.getSpecies().filter((s) => s.img).length;
-    if (!total) return;
-    try {
-      const cache = await caches.open(PHOTO_CACHE_NAME);
-      const keys = await cache.keys();
-      let saved = 0;
-      for (const req of keys) {
-        if (req.url.includes('/data/fotos/')) saved++;
-      }
-      saved = Math.min(saved, total);
-      photoSyncState = { saved, total, done: saved >= total };
-      renderOfflineBadge();
-    } catch (_) {
-      // Ignorar si cache API falla
-    }
   }
 
   async function cargarMapaProvincias() {
@@ -648,15 +610,13 @@
 
     let zonesHtml = '';
     if (hasZones) {
-      const chips = seta.z
-        .map((zk) => `<span class="zone-chip strong">${escapeHtml(t.zones[zk] || zk)}</span>`)
-        .join('');
+      const zoneNames = seta.z.map((zk) => t.zones[zk] || zk).join(' · ');
       zonesHtml = `
         <div>
           <div class="eco-row-head"><span>${escapeHtml(t.ecoZoneTitle)}</span></div>
           <div class="eco-geo-wrap">
             ${buildIberiaMapHtml(seta.z)}
-            <div class="zone-chips">${chips}</div>
+            <p class="eco-zone-footnote">${escapeHtml(zoneNames)}</p>
           </div>
         </div>
       `;
@@ -683,7 +643,6 @@
     });
 
     populateIdentifyMonthSelect();
-    renderOfflineBadge();
     renderPhotoSlots();
     updateAllSpeciesChip();
     if (lastResult) renderResults(lastResult);
@@ -1186,11 +1145,7 @@
   }
 
   async function initServiceWorker() {
-    if (!('serviceWorker' in navigator)) {
-      offlineState = 'ready';
-      renderOfflineBadge();
-      return;
-    }
+    if (!('serviceWorker' in navigator)) return;
     navigator.serviceWorker.addEventListener('message', (event) => {
       if (event.data && event.data.type === 'PHOTOS_SYNC_STATUS') {
         photoSyncState = {
@@ -1198,7 +1153,6 @@
           total: event.data.total || 0,
           done: Boolean(event.data.done),
         };
-        renderOfflineBadge();
       }
     });
     const triggerAutoCache = async () => {
@@ -1213,15 +1167,11 @@
     try {
       const reg = await navigator.serviceWorker.register('./sw.js');
       await navigator.serviceWorker.ready;
-      offlineState = 'ready';
-      renderOfflineBadge();
       if (reg.active) {
         reg.active.postMessage({ type: 'CACHE_ALL_PHOTOS' });
       }
     } catch (err) {
       console.warn('SW aviso:', err);
-      offlineState = 'local';
-      renderOfflineBadge();
     }
   }
 
@@ -1408,7 +1358,6 @@
     ]);
     updateAllSpeciesChip();
     renderGuide(true);
-    await comprobarCacheFotosInicial();
     initServiceWorker();
   }
 

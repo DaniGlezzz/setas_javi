@@ -819,18 +819,20 @@ body {
 }
 
 .eco-geo-wrap {
-  display: grid;
-  grid-template-columns: 192px 1fr;
-  gap: 10px;
-  align-items: start;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
 }
 
 .iberia-map-box {
   background: #ffffff;
   border: 1px solid #d4e4d8;
   border-radius: 10px;
-  padding: 6px 6px 5px;
+  padding: 6px 8px 5px;
   text-align: center;
+  width: 100%;
+  max-width: 245px;
 }
 
 .iberia-map-svg {
@@ -897,37 +899,13 @@ body {
   min-height: 16px;
 }
 
-.zone-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-
-.zone-chip {
+.eco-zone-footnote {
+  margin: 0;
   font-size: 0.76rem;
-  font-weight: 700;
-  background: #e8f1eb;
-  color: #1b4332;
-  border: 1px solid #c5dccb;
-  border-radius: 999px;
-  padding: 3px 9px;
-}
-
-.zone-chip.strong {
-  background: #146c43;
-  color: #ffffff;
-  border-color: #146c43;
-}
-
-@media (max-width: 460px) {
-  .eco-geo-wrap {
-    grid-template-columns: 1fr;
-  }
-  .iberia-map-box {
-    max-width: 260px;
-    margin: 0 auto;
-    width: 100%;
-  }
+  font-weight: 500;
+  color: var(--muted);
+  line-height: 1.4;
+  text-align: center;
 }
 
 .guide-meta-line {
