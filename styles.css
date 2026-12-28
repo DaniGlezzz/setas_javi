@@ -535,6 +535,63 @@ body {
   border-color: #ffda6a;
 }
 
+.conf-level-box {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  border-radius: 12px;
+  padding: 10px 13px;
+  margin-bottom: 12px;
+  font-size: 0.88rem;
+  border: 1.5px solid var(--border);
+}
+
+.conf-level-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.conf-level-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 800;
+  font-size: 0.86rem;
+}
+
+.conf-level-gap {
+  font-size: 0.8rem;
+  font-weight: 600;
+  opacity: 0.88;
+}
+
+.conf-level-note {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.35;
+}
+
+.conf-level-box.level-alta {
+  background: #edf7f0;
+  border-color: #74c69d;
+  color: #14532d;
+}
+
+.conf-level-box.level-media {
+  background: #fff9e6;
+  border-color: #f4c430;
+  color: #664d03;
+}
+
+.conf-level-box.level-baja {
+  background: #fff1f0;
+  border-color: #f59f9f;
+  color: #842029;
+}
+
 .low-conf-alert {
   background: #fff9db;
   border: 2px solid #e67700;

@@ -26,10 +26,11 @@
       angleHint2: '💡 Consejo: añade una 3.ª foto mostrando el pie completo y su base.',
       angleHint3: '💡 Opcional: puedes añadir 1 foto más del entorno o un detalle.',
       angleHintMax: '✓ Máximo de 4 fotos alcanzado. ¡Listo para identificar!',
-      step2Title: '3 pistas rápidas (opcional)',
+      step2Title: '4 pistas rápidas (opcional)',
       step2Hint: 'Ayudan a afinar la probabilidad. Si dudas, déjalo en "No sé".',
       q1Label: '¿Qué tiene debajo del sombrero?',
-      q2Label: '¿Tiene anillo en el pie o volva (saco) en la base?',
+      q2Label: '¿Tiene anillo en el pie?',
+      qVolvaLabel: '¿Tiene volva (saco o funda) en la base del pie?',
       q3Label: '¿Dónde ha crecido?',
       optUnknown: 'No sé',
       optLaminas: 'Láminas',
@@ -51,6 +52,11 @@
       btnHomeShort: 'Inicio',
       rankPrefix: 'Opción',
       certaintyLabel: 'Seguridad de que es esta seta:',
+      confLevelAlta: '🟢 Confianza alta',
+      confLevelMedia: '🟡 Confianza media',
+      confLevelBaja: '🔴 Confianza baja',
+      confGapLabel: (gap) => `Ventaja sobre la opción #2: +${gap} pts`,
+      confTieNote: '⚖️ Las 2 primeras opciones están muy igualadas: compara bien láminas, pie y hábitat antes de concluir.',
       consensusText: (match, total) => `✓ Coincide en ${match} de ${total} fotos`,
       yourPhotoHint: 'Tus fotos (toca cualquier foto de referencia para comparar)',
       yourPhotoHintSingle: 'Tu foto (toca cualquier foto de referencia para comparar)',
@@ -115,10 +121,11 @@
       angleHint2: '💡 Consell: afegeix una 3a foto mostrant el peu sencer i la base.',
       angleHint3: '💡 Opcional: pots afegir 1 foto més de l\'entorn o un detall.',
       angleHintMax: '✓ Màxim de 4 fotos assolit. A punt per identificar!',
-      step2Title: '3 pistes ràpides (opcional)',
+      step2Title: '4 pistes ràpides (opcional)',
       step2Hint: 'Ajuden a afinar la probabilitat. Si dubtes, deixa-ho en "No ho sé".',
       q1Label: 'Què té sota el barret?',
-      q2Label: 'Té anell al peu o volva (sac) a la base?',
+      q2Label: 'Té anell al peu?',
+      qVolvaLabel: 'Té volva (sac o funda) a la base del peu?',
       q3Label: 'On ha crescut?',
       optUnknown: 'No ho sé',
       optLaminas: 'Làmines',
@@ -140,6 +147,11 @@
       btnHomeShort: 'Inici',
       rankPrefix: 'Opció',
       certaintyLabel: 'Seguretat que és aquest bolet:',
+      confLevelAlta: '🟢 Confiança alta',
+      confLevelMedia: '🟡 Confiança mitjana',
+      confLevelBaja: '🔴 Confiança baixa',
+      confGapLabel: (gap) => `Avantatge sobre l'opció #2: +${gap} pts`,
+      confTieNote: '⚖️ Les 2 primeres opcions estan molt igualades: compara bé làmines, peu i hàbitat abans de concloure.',
       consensusText: (match, total) => `✓ Coincideix en ${match} de ${total} fotos`,
       yourPhotoHint: 'Les teves fotos (toca qualsevol foto de referència per comparar)',
       yourPhotoHintSingle: 'La teva foto (toca qualsevol foto de referència per comparar)',
@@ -185,7 +197,7 @@
 
   let lang = localStorage.getItem('setas_javi_lang') || 'es';
   let offlineState = 'loading';
-  let answers = { himeneo: 'desconocido', anillo: 'desconocido', habitat: 'desconocido' };
+  let answers = { himeneo: 'desconocido', anillo: 'desconocido', volva: 'desconocido', habitat: 'desconocido' };
   let lastResult = null;
   let currentFilter = 'destacadas';
   let guideRendered = 0;
@@ -477,6 +489,7 @@
       selectedCompareIdx = Math.max(0, userPhotos.length - 1);
     }
     $('resultsSection').classList.add('hidden');
+    $('confidenceLevelBox').classList.add('hidden');
     $('lowConfidenceBox').classList.add('hidden');
     $('toxicAlertBox').classList.add('hidden');
     lastResult = null;
@@ -494,6 +507,7 @@
     selectedCompareIdx = 0;
     lastResult = null;
     $('resultsSection').classList.add('hidden');
+    $('confidenceLevelBox').classList.add('hidden');
     $('lowConfidenceBox').classList.add('hidden');
     $('toxicAlertBox').classList.add('hidden');
     const tips = $('photoTipsBox');
@@ -560,6 +574,28 @@
     lastResult = res;
     const t = I18N[lang];
     renderUserPhotosStrip();
+
+    const confBox = $('confidenceLevelBox');
+    if (confBox && res.confianzaNivel) {
+      const level = res.confianzaNivel;
+      const lvlLabel =
+        level === 'alta' ? t.confLevelAlta : (level === 'media' ? t.confLevelMedia : t.confLevelBaja);
+      const gapHtml =
+        typeof res.brechaTop12 === 'number' && res.top3.length >= 2
+          ? `<span class="conf-level-gap">${escapeHtml(t.confGapLabel(res.brechaTop12))}</span>`
+          : '';
+      const tieHtml = res.empateCercano
+        ? `<p class="conf-level-note">${escapeHtml(t.confTieNote)}</p>`
+        : '';
+      confBox.className = `conf-level-box level-${level}`;
+      confBox.innerHTML = `
+        <div class="conf-level-row">
+          <span class="conf-level-pill">${escapeHtml(lvlLabel)}</span>
+          ${gapHtml}
+        </div>
+        ${tieHtml}
+      `;
+    }
 
     if (res.bajaConfianza) {
       $('lowConfidenceText').textContent = t.lowConfBody(res.top1VisualPct);
@@ -815,6 +851,7 @@
   async function init() {
     wirePills('qHimeneo', 'himeneo');
     wirePills('qAnillo', 'anillo');
+    wirePills('qVolva', 'volva');
     wirePills('qHabitat', 'habitat');
 
     $('btnLangEs').addEventListener('click', () => {
@@ -859,6 +896,7 @@
       clearAllPhotos();
       resetPills('qHimeneo', 'himeneo');
       resetPills('qAnillo', 'anillo');
+      resetPills('qVolva', 'volva');
       resetPills('qHabitat', 'habitat');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }

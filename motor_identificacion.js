@@ -73,7 +73,7 @@ window.SetasMotor = (function () {
     return session;
   }
 
-  function preprocesarImagen(imgEl) {
+  function preprocesarImagen(imgEl, flipH = false) {
     const [, H, W] = modelConfig.input_size || [3, 384, 384];
     const mean = modelConfig.mean || [0.5, 0.5, 0.5];
     const std = modelConfig.std || [0.5, 0.5, 0.5];
@@ -90,6 +90,10 @@ window.SetasMotor = (function () {
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
+    if (flipH) {
+      ctx.translate(W, 0);
+      ctx.scale(-1, 1);
+    }
     // Recorte cuadrado centrado para no deformar la seta
     ctx.drawImage(imgEl, sx, sy, side, side, 0, 0, W, H);
 
@@ -147,11 +151,32 @@ window.SetasMotor = (function () {
 
     if (answers.anillo && answers.anillo !== 'desconocido' && seta.a && seta.a !== 'desconocido') {
       if (answers.anillo === seta.a) {
-        mult *= 1.18;
+        mult *= 1.20;
         concordancias++;
       } else {
-        mult *= 0.55;
+        mult *= 0.52;
         contradicciones++;
+      }
+    }
+
+    if (answers.volva && answers.volva !== 'desconocido' && seta.vo && seta.vo !== 'desconocido') {
+      if (answers.volva === 'si') {
+        if (seta.vo === 'si') {
+          mult *= 1.45;
+          concordancias++;
+        } else {
+          mult *= 0.35;
+          contradicciones++;
+        }
+      } else if (answers.volva === 'no') {
+        if (seta.vo === 'no') {
+          mult *= 1.12;
+          concordancias++;
+        } else {
+          // Penalizacion moderada por seguridad: en el campo la volva a veces queda enterrada o rota
+          mult *= 0.62;
+          contradicciones++;
+        }
       }
     }
 
@@ -187,15 +212,14 @@ window.SetasMotor = (function () {
     };
   }
 
-  async function inferirUnaImagen(sess, imgEl) {
-    const tensor = preprocesarImagen(imgEl);
-    let logits;
+  async function ejecutarPasoOnnx(sess, imgEl, flipH) {
+    const tensor = preprocesarImagen(imgEl, flipH);
     let outMap = null;
     try {
       const inputName = sess.inputNames[0];
       const outputName = sess.outputNames[0];
       outMap = await sess.run({ [inputName]: tensor });
-      logits = new Float32Array(outMap[outputName].data);
+      return new Float32Array(outMap[outputName].data);
     } finally {
       if (tensor && typeof tensor.dispose === 'function') tensor.dispose();
       if (outMap) {
@@ -205,6 +229,16 @@ window.SetasMotor = (function () {
           }
         }
       }
+    }
+  }
+
+  async function inferirUnaImagen(sess, imgEl) {
+    // TTA ligero: promedio de logits entre recorte original y espejo horizontal
+    const logitsOrig = await ejecutarPasoOnnx(sess, imgEl, false);
+    const logitsFlip = await ejecutarPasoOnnx(sess, imgEl, true);
+    const logits = new Float32Array(logitsOrig.length);
+    for (let i = 0; i < logitsOrig.length; i++) {
+      logits[i] = (logitsOrig[i] + logitsFlip[i]) * 0.5;
     }
 
     const probs = softmax(logits);
@@ -275,9 +309,9 @@ window.SetasMotor = (function () {
 
     const topPool = Array.from(aggById.values())
       .sort((a, b) => b.pVis - a.pVis)
-      .slice(0, 40);
+      .slice(0, 60);
 
-    const respuestasDadas = ['himeneo', 'anillo', 'habitat'].filter(
+    const respuestasDadas = ['himeneo', 'anillo', 'volva', 'habitat'].filter(
       (k) => answers[k] && answers[k] !== 'desconocido'
     ).length;
 
@@ -321,9 +355,24 @@ window.SetasMotor = (function () {
         seta: c.seta,
         visualPct: Math.round(c.pVis * 100),
         fotosCoinciden: c.fotosCoinciden,
+        contradicciones: c.contradicciones,
+        pctExact: pct,
         rango,
       };
     });
+
+    const p1 = top5.length > 0 ? top5[0].pctExact : 0;
+    const p2 = top5.length > 1 ? top5[1].pctExact : 0;
+    const brechaTop12 = Math.max(0, Math.round(p1 - p2));
+    const empateCercano = top5.length >= 2 && brechaTop12 <= 12;
+    const top1Contra = top5.length > 0 ? top5[0].contradicciones : 0;
+
+    let confianzaNivel = 'media';
+    if (bajaConfianza || p1 < 38 || (top1Contra > 0 && p1 < 55)) {
+      confianzaNivel = 'baja';
+    } else if (p1 >= 68 && brechaTop12 >= 20 && top1Contra === 0) {
+      confianzaNivel = 'alta';
+    }
 
     const toxicasCercanas = top5
       .filter((x) => x.seta.tox === 'Tóxica' || x.seta.tox === 'Muy tóxica')
@@ -348,8 +397,12 @@ window.SetasMotor = (function () {
       toxicasCercanas,
       confusionesToxicas,
       bajaConfianza,
+      confianzaNivel,
+      brechaTop12,
+      empateCercano,
       top1VisualPct: Math.round(top1RawVis * 100),
       fotosAnalizadas: imgs.length,
+      ttaAplicado: true,
     };
   }
 
