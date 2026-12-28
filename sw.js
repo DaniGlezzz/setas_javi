@@ -1,4 +1,4 @@
-const CORE_CACHE = 'setas-javi-core-v9';
+const CORE_CACHE = 'setas-javi-core-v10';
 const PHOTO_CACHE = 'setas-javi-fotos-v3';
 const CORE_ASSETS = [
   "./",

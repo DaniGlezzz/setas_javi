@@ -40,6 +40,7 @@
       monthFull: ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'],
       ecoSeasonTitle: '📅 Época del año',
       ecoZoneTitle: '📍 Zonas más frecuentes',
+      mapLegendActive: 'Mayor presencia',
       allYear: 'Todo el año',
       fAllZona: 'Zona: cualquiera',
       fAllMes: 'Época: cualquiera',
@@ -167,6 +168,7 @@
       monthFull: ['Gener', 'Febrer', 'Març', 'Abril', 'Maig', 'Juny', 'Juliol', 'Agost', 'Setembre', 'Octubre', 'Novembre', 'Desembre'],
       ecoSeasonTitle: "📅 Època de l'any",
       ecoZoneTitle: '📍 Zones més freqüents',
+      mapLegendActive: 'Major presència',
       allYear: "Tot l'any",
       fAllZona: 'Zona: qualsevol',
       fAllMes: 'Època: qualsevol',
@@ -435,6 +437,40 @@
       .join(', ');
   }
 
+  const IBERIA_PATHS = {
+    cantabrico: 'M30.2,61.6L29.3,51.3L22.6,37.5L28.4,28.4L45.1,18.7L61.8,22.6L86.4,22.6L108.4,25.6L118.9,24.7L133.8,26.5L154.4,27.2L154.9,42.1L140.0,41.0L118.9,41.0L97.8,41.0L76.7,45.6L59.2,54.7L43.3,60.5Z',
+    pirineo: 'M154.4,27.2L171.6,34.1L187.4,41.7L204.1,41.0L216.4,45.6L233.1,47.9L244.0,50.8L241.1,54.7L227.9,57.7L211.2,60.9L193.6,65.1L183.9,62.8L168.1,53.6L154.9,42.1Z',
+    mediterraneo: 'M241.1,54.7L238.4,63.9L224.0,72.4L207.7,78.8L200.6,88.0L189.2,100.6L180.1,116.7L188.3,132.7L177.3,142.6L172.5,159.1L153.2,167.1L147.9,158.0L151.4,143.1L157.6,125.9L164.6,112.1L172.5,97.2L183.9,81.1L193.6,65.1L211.2,60.9L227.9,57.7Z M227.0,113.2L234.0,106.8L246.3,109.8L242.8,119.0L232.8,117.4Z M252.8,103.6L261.3,105.0L260.4,108.6L253.4,106.8Z M207.1,127.0L213.8,124.7L212.9,130.4L206.8,130.2Z',
+    sistemas: 'M23.1,132.7L19.1,131.6L20.5,119.0L30.2,99.5L33.2,77.7L30.2,61.6L43.3,60.5L59.2,54.7L76.7,45.6L97.8,41.0L118.9,41.0L140.0,41.0L154.9,42.1L168.1,53.6L183.9,62.8L193.6,65.1L183.9,81.1L172.5,97.2L164.6,112.1L157.6,125.9L143.5,122.9L122.4,120.1L94.3,117.4L66.2,119.7L43.3,124.7Z',
+    sur: 'M153.2,167.1L147.4,179.3L123.3,178.8L107.5,180.2L92.6,192.4L87.3,195.4L75.3,184.4L64.4,169.4L47.7,172.4L27.9,172.4L31.0,151.1L23.1,132.7L43.3,124.7L66.2,119.7L94.3,117.4L122.4,120.1L143.5,122.9L157.6,125.9L151.4,143.1L147.9,158.0Z',
+  };
+
+  function buildIberiaMapHtml(zones) {
+    const t = I18N[lang];
+    const zSet = new Set(Array.isArray(zones) ? zones : []);
+    const isAll = zSet.has('amplia');
+    const order = ['cantabrico', 'pirineo', 'sistemas', 'mediterraneo', 'sur'];
+    const pathsHtml = order
+      .map((zk) => {
+        const active = isAll || zSet.has(zk);
+        const label = t.zones[zk] || zk;
+        return `<path class="iberia-region${active ? ' active' : ''}" d="${IBERIA_PATHS[zk]}"><title>${escapeHtml(label)}</title></path>`;
+      })
+      .join('');
+
+    return `
+      <div class="iberia-map-box">
+        <svg class="iberia-map-svg" viewBox="0 0 280 215" role="img" aria-label="${escapeHtml(t.ecoZoneTitle)}">
+          ${pathsHtml}
+        </svg>
+        <div class="iberia-map-legend">
+          <span class="iberia-legend-dot"></span>
+          <span>${escapeHtml(t.mapLegendActive)}</span>
+        </div>
+      </div>
+    `;
+  }
+
   function buildEcoMetaHtml(seta) {
     const t = I18N[lang];
     const hasMonths = Array.isArray(seta.ep) && seta.ep.length > 0;
@@ -465,12 +501,15 @@
     let zonesHtml = '';
     if (hasZones) {
       const chips = seta.z
-        .map((zk) => `<span class="zone-chip">${escapeHtml(t.zones[zk] || zk)}</span>`)
+        .map((zk) => `<span class="zone-chip strong">${escapeHtml(t.zones[zk] || zk)}</span>`)
         .join('');
       zonesHtml = `
         <div>
           <div class="eco-row-head"><span>${escapeHtml(t.ecoZoneTitle)}</span></div>
-          <div class="zone-chips">${chips}</div>
+          <div class="eco-geo-wrap">
+            ${buildIberiaMapHtml(seta.z)}
+            <div class="zone-chips">${chips}</div>
+          </div>
         </div>
       `;
     }
