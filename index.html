@@ -186,21 +186,35 @@
         <input id="searchInput" class="search-input" type="search" placeholder="Buscar en catalán, castellano o latín...">
         <div id="filterChips" class="filter-chips">
           <button type="button" class="chip active" id="chipAllSpecies" data-filter="todas">Todas</button>
-          <button type="button" class="chip" data-filter="destacadas" data-i18n="fDestacadas">Ibéricas clave</button>
           <button type="button" class="chip" data-filter="Muy buena" data-i18n="toxMuyBuena">Muy buena</button>
           <button type="button" class="chip" data-filter="Comestible" data-i18n="toxComestible">Comestible</button>
           <button type="button" class="chip" data-filter="Tóxica" data-i18n="toxToxica">Tóxica</button>
           <button type="button" class="chip" data-filter="Muy tóxica" data-i18n="toxMuyToxica">Muy tóxica</button>
         </div>
+        <div class="guide-prov-row">
+          <div id="provDropdownWrap" class="prov-dropdown">
+            <button id="provSelectBtn" class="guide-select prov-select-btn" type="button" aria-haspopup="listbox" aria-expanded="false">
+              <span id="provSelectLabel">Provincia: todas</span>
+              <span class="prov-chevron" aria-hidden="true">▾</span>
+            </button>
+            <div id="provDropdownMenu" class="prov-dropdown-menu hidden" role="listbox">
+              <div class="prov-search-wrap">
+                <input id="provSearchInput" class="prov-search-input" type="search" autocomplete="off" placeholder="Escribir provincia...">
+              </div>
+              <div id="provOptionsList" class="prov-options-list"></div>
+            </div>
+          </div>
+        </div>
         <div class="guide-selects">
           <select id="filterHabitat" class="guide-select" aria-label="Hábitat"></select>
           <select id="filterMes" class="guide-select" aria-label="Estación del año"></select>
         </div>
-        <div class="guide-zone-row">
-          <input id="filterZonaSearch" class="zone-search-input" type="search" placeholder="Buscar provincia o zona...">
-          <select id="filterZona" class="guide-select" aria-label="Zona o provincia"></select>
+        <div class="guide-footer-bar">
+          <p id="guideCount" class="guide-count"></p>
+          <button id="btnClearFilters" class="btn-clear-filters" type="button" disabled>
+            ✕ <span data-i18n="clearFilters">Limpiar filtros</span>
+          </button>
         </div>
-        <p id="guideCount" class="guide-count"></p>
       </div>
 
       <div id="guideList" class="guide-list"></div>

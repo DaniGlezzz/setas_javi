@@ -4,11 +4,6 @@
 
   const I18N = {
     es: {
-      offlineReady: 'Modo sin conexión listo',
-      offlineReadyPhotos: (total) => `Modo sin conexión listo (${total} fotos)`,
-      offlineSyncingPhotos: (saved, total) => `Sincronizando fotos (${saved}/${total})...`,
-      offlineLoading: 'Preparando modo sin conexión...',
-      offlineLocal: 'Modo local',
       safetyStrip: '⚠️ Ninguna aplicación sustituye a un experto antes de consumir setas silvestres.',
       step1Title: 'Fotos de la seta',
       step1Hint: 'Añade entre 1 y 4 fotos desde distintos ángulos para mejorar la precisión.',
@@ -20,7 +15,6 @@
       pickGallery: 'Elegir de galería',
       addCamera: 'Añadir con cámara',
       addGallery: 'Añadir de galería',
-      changePhoto: 'Cambiar foto',
       clearPhotos: 'Borrar fotos',
       clearOnePhoto: 'Borrar foto',
       btnCrop: '✂️ Encuadrar',
@@ -50,35 +44,19 @@
       mapLegendFreq: 'Frecuente',
       mapLegendOcc: 'Ocasional',
       mapNoGbif: 'Sin citas registradas',
-      mapSourceFootnote: 'Ubicación y meses detectados: GBIF (Infraestructura Mundial de Información en Biodiversidad — España).',
+      noMonthsGbif: 'Sin meses registrados',
+      mapSourceFootnote: 'Datos extraídos de GBIF (Global Biodiversity Information Facility), base de datos internacional de biodiversidad (gbif.org).',
       mapTapHint: 'Toca una provincia para ver su nombre',
       allYear: 'Todo el año',
-      zoneSearchPlaceholder: 'Buscar provincia o zona...',
-      fAllZona: 'Zona / Provincia: todas',
-      fGroupZonas: 'Zonas ibéricas',
-      fGroupProvs: 'Por provincia (España)',
+      fAllProv: 'Provincia: todas',
+      provSearchPlaceholder: 'Escribir provincia...',
+      provNoMatch: 'Sin provincias coincidentes',
+      clearFilters: 'Limpiar filtros',
       fAllMes: 'Estación: cualquiera',
-      fMesNow: '📅 En temporada ahora',
       fSeasonSpring: '🌱 Primavera (Mar–May)',
       fSeasonSummer: '☀️ Verano (Jun–Ago)',
       fSeasonAutumn: '🍂 Otoño (Sep–Nov)',
       fSeasonWinter: '❄️ Invierno (Dic–Feb)',
-      zones: {
-        pirineo: 'Pirineos y Prepirineo',
-        cantabrico: 'Norte / Cornisa Cantábrica',
-        mediterraneo: 'Litoral y Bosque Mediterráneo',
-        sistemas: 'Sistema Ibérico y Central',
-        sur: 'Centro-Sur y Andalucía',
-        amplia: 'Toda la Península',
-      },
-      zonesShort: {
-        pirineo: 'Pirineos',
-        cantabrico: 'Norte',
-        mediterraneo: 'Mediterráneo',
-        sistemas: 'S. Ibérico/Central',
-        sur: 'Centro-Sur',
-        amplia: 'Toda la Península',
-      },
       optUnknown: 'No sé',
       optLaminas: 'Láminas',
       optPoros: 'Esponja / Poros',
@@ -115,9 +93,7 @@
       navIdentify: 'Identificar',
       navGuide: 'Guía',
       searchPlaceholder: 'Buscar en catalán, castellano o latín...',
-      fDestacadas: 'Ibéricas clave',
       fTodas: 'Todas',
-      fAllHim: 'Debajo: cualquiera',
       fAllHab: 'Hábitat: cualquiera',
       toxMuyBuena: 'Muy buena',
       toxComestible: 'Comestible',
@@ -130,12 +106,6 @@
       yourPhoto: 'Tu foto',
       yourPhotoNum: (idx, total) => (total > 1 ? `Tu foto ${idx + 1} de ${total}` : 'Tu foto'),
       loadMore: 'Mostrar más especies',
-      offlinePackTitle: 'Paquete completo de fotos sin cobertura',
-      offlinePackState: (saved, total) => `${saved} / ${total} fotos guardadas en el móvil. Pulsa con Wi-Fi para descargar las restantes y consultarlas sin cobertura.`,
-      btnDownloadAll: 'Descargar todas',
-      btnDownloadRest: (n) => `Descargar restantes (${n})`,
-      downloadingPhotos: 'Guardando fotos offline',
-      allPhotosReady: (total) => `¡Todas las fotos (${total}) guardadas para usar sin conexión!`,
       stepModelDownload: 'Cargando motor visual local (solo la primera vez)...',
       stepModelInit: 'Preparando análisis en el dispositivo...',
       stepModelReady: 'Motor local listo',
@@ -146,11 +116,6 @@
       shownCount: (a, b) => `Mostrando ${a} de ${b} especies`,
     },
     ca: {
-      offlineReady: 'Mode sense connexió a punt',
-      offlineReadyPhotos: (total) => `Mode sense connexió a punt (${total} fotos)`,
-      offlineSyncingPhotos: (saved, total) => `Sincronitzant fotos (${saved}/${total})...`,
-      offlineLoading: 'Preparant mode sense connexió...',
-      offlineLocal: 'Mode local',
       safetyStrip: '⚠️ Cap aplicació substitueix un expert abans de consumir bolets silvestres.',
       step1Title: 'Fotos del bolet',
       step1Hint: 'Afegeix entre 1 i 4 fotos des de diferents angles per millorar la precisió.',
@@ -162,7 +127,6 @@
       pickGallery: 'Triar de la galeria',
       addCamera: 'Afegir amb càmera',
       addGallery: 'Afegir de galeria',
-      changePhoto: 'Canviar foto',
       clearPhotos: 'Esborrar fotos',
       clearOnePhoto: 'Esborrar foto',
       btnCrop: '✂️ Enquadrar',
@@ -192,35 +156,19 @@
       mapLegendFreq: 'Freqüent',
       mapLegendOcc: 'Ocasional',
       mapNoGbif: 'Sense cites registrades',
-      mapSourceFootnote: "Ubicació i mesos detectats: GBIF (Infraestructura Mundial d'Informació en Biodiversitat — Espanya).",
+      noMonthsGbif: 'Sense mesos registrats',
+      mapSourceFootnote: 'Dades extretes de GBIF (Global Biodiversity Information Facility), base de dades internacional de biodiversitat (gbif.org).',
       mapTapHint: "Toca una província per veure'n el nom",
       allYear: "Tot l'any",
-      zoneSearchPlaceholder: 'Cercar província o zona...',
-      fAllZona: 'Zona / Província: totes',
-      fGroupZonas: 'Zones ibèriques',
-      fGroupProvs: 'Per província (Espanya)',
+      fAllProv: 'Província: totes',
+      provSearchPlaceholder: 'Escriure província...',
+      provNoMatch: 'Sense províncies coincidents',
+      clearFilters: 'Netejar filtres',
       fAllMes: 'Estació: qualsevol',
-      fMesNow: '📅 En temporada ara',
       fSeasonSpring: '🌱 Primavera (Mar–Mai)',
       fSeasonSummer: '☀️ Estiu (Jun–Ago)',
       fSeasonAutumn: '🍂 Tardor (Set–Nov)',
       fSeasonWinter: '❄️ Hivern (Des–Feb)',
-      zones: {
-        pirineo: 'Pirineus i Prepirineu',
-        cantabrico: 'Nord / Cornisa Cantàbrica',
-        mediterraneo: 'Litoral i Bosc Mediterrani',
-        sistemas: 'Sistema Ibèric i Central',
-        sur: 'Centre-Sud i Andalusia',
-        amplia: 'Tota la Península',
-      },
-      zonesShort: {
-        pirineo: 'Pirineus',
-        cantabrico: 'Nord',
-        mediterraneo: 'Mediterrani',
-        sistemas: 'S. Ibèric/Central',
-        sur: 'Centre-Sud',
-        amplia: 'Tota la Península',
-      },
       optUnknown: 'No ho sé',
       optLaminas: 'Làmines',
       optPoros: 'Esponja / Porus',
@@ -257,9 +205,7 @@
       navIdentify: 'Identificar',
       navGuide: 'Guia',
       searchPlaceholder: 'Cercar en català, castellà o llatí...',
-      fDestacadas: 'Ibèrics clau',
       fTodas: 'Tots',
-      fAllHim: 'Sota el barret: qualsevol',
       fAllHab: 'Hàbitat: qualsevol',
       toxMuyBuena: 'Molt bona',
       toxComestible: 'Comestible',
@@ -272,12 +218,6 @@
       yourPhoto: 'La teva foto',
       yourPhotoNum: (idx, total) => (total > 1 ? `La teva foto ${idx + 1} de ${total}` : 'La teva foto'),
       loadMore: 'Mostrar més espècies',
-      offlinePackTitle: 'Paquet complet de fotos sense cobertura',
-      offlinePackState: (saved, total) => `${saved} / ${total} fotos guardades al mòbil. Prem amb Wi-Fi per descarregar les restants i consultar-les sense cobertura.`,
-      btnDownloadAll: 'Descarregar totes',
-      btnDownloadRest: (n) => `Descarregar restants (${n})`,
-      downloadingPhotos: 'Guardant fotos sense connexió',
-      allPhotosReady: (total) => `Totes les fotos (${total}) guardades per usar sense connexió!`,
       stepModelDownload: 'Carregant motor visual local (només el primer cop)...',
       stepModelInit: 'Preparant anàlisi al dispositiu...',
       stepModelReady: 'Motor local a punt',
@@ -291,10 +231,11 @@
 
   const CURRENT_MONTH = new Date().getMonth() + 1;
   let lang = localStorage.getItem('setas_javi_lang') || 'es';
-  let photoSyncState = { saved: 0, total: 0, done: false };
   let answers = { himeneo: 'desconocido', anillo: 'desconocido', volva: 'desconocido', habitat: 'desconocido', mes: CURRENT_MONTH };
   let lastResult = null;
   let currentFilter = 'todas';
+  let selectedProv = '';
+  let provCountsCache = { totalAll: 0, items: [] };
   let guideRendered = 0;
   let guideFiltered = [];
   let userPhotos = [];
@@ -371,12 +312,8 @@
     qMes.value = prevVal;
   }
 
-  function matchesChipAndQuery(s, filterChip, q, hasExtra) {
-    if (filterChip === 'destacadas' && !hasExtra) {
-      if (!s.v && !s.p) return false;
-    } else if (filterChip === 'destacadas' && hasExtra) {
-      if (!s.v && !s.p) return false;
-    } else if (filterChip !== 'todas') {
+  function matchesChipAndQuery(s, filterChip, q) {
+    if (filterChip !== 'todas') {
       if (s.tox !== filterChip) return false;
     }
     if (!q) return true;
@@ -387,50 +324,98 @@
     );
   }
 
-  function matchesZoneFilter(seta, fZona) {
-    if (!fZona) return true;
-    if (fZona.startsWith('p:')) {
-      const cod = fZona.slice(2);
-      const pf = Array.isArray(seta.pf) ? seta.pf : [];
-      const po = Array.isArray(seta.po) ? seta.po : [];
-      return pf.includes(cod) || po.includes(cod);
-    }
-    const zs = Array.isArray(seta.z) ? seta.z : [];
-    if (zs.includes('amplia')) return true;
-    if (fZona.startsWith('z:')) {
-      return zs.includes(fZona.slice(2));
-    }
-    return zs.includes(fZona);
+  function isDetectedInSpain(seta) {
+    return (Number(seta.gb) > 0) ||
+      (Array.isArray(seta.pf) && seta.pf.length > 0) ||
+      (Array.isArray(seta.po) && seta.po.length > 0);
   }
 
-  function matchesZoneText(seta, zQuery) {
-    if (!zQuery) return true;
-    const zoneKeys = ['pirineo', 'cantabrico', 'mediterraneo', 'sistemas', 'sur'];
-    const matchedZones = zoneKeys.filter(
-      (zk) => normText(I18N.es.zones[zk]).includes(zQuery) || normText(I18N.ca.zones[zk]).includes(zQuery)
-    );
-    const matchedProvCodes = [];
-    if (provincesMapData && Array.isArray(provincesMapData.provinces)) {
-      for (const p of provincesMapData.provinces) {
-        if (normText(p.es).includes(zQuery) || normText(p.ca).includes(zQuery)) {
-          matchedProvCodes.push(p.c);
-        }
-      }
-    }
-    if (!matchedZones.length && !matchedProvCodes.length) return false;
-    for (const cod of matchedProvCodes) {
-      if (matchesZoneFilter(seta, 'p:' + cod)) return true;
-    }
-    for (const zk of matchedZones) {
-      if (matchesZoneFilter(seta, 'z:' + zk)) return true;
-    }
-    return false;
+  function matchesProvFilter(seta, provCode) {
+    if (!provCode) return true;
+    const pf = Array.isArray(seta.pf) ? seta.pf : [];
+    const po = Array.isArray(seta.po) ? seta.po : [];
+    return pf.includes(provCode) || po.includes(provCode);
   }
 
-  function matchesAnyLocation(seta, fZona, zQuery) {
-    if (fZona) return matchesZoneFilter(seta, fZona);
-    if (zQuery) return matchesZoneText(seta, zQuery);
+  function matchesHabitatDetected(seta, fHab) {
+    if (!fHab) return true;
+    if (!isDetectedInSpain(seta)) return false;
+    return Array.isArray(seta.hb) && seta.hb.includes(fHab);
+  }
+
+  function matchesSeasonDetected(seta, fMes) {
+    if (!fMes) return true;
+    if (!isDetectedInSpain(seta)) return false;
+    const ep = Array.isArray(seta.ep) ? seta.ep : [];
+    if (!ep.length) return false;
+    if (fMes === 'primavera') return ep.some((m) => m === 3 || m === 4 || m === 5);
+    if (fMes === 'verano') return ep.some((m) => m === 6 || m === 7 || m === 8);
+    if (fMes === 'otono') return ep.some((m) => m === 9 || m === 10 || m === 11);
+    if (fMes === 'invierno') return ep.some((m) => m === 12 || m === 1 || m === 2);
     return true;
+  }
+
+  function renderProvDropdownOptions(searchRaw) {
+    const listEl = $('provOptionsList');
+    if (!listEl) return;
+    const t = I18N[lang];
+    const sq = normText((searchRaw || '').trim());
+
+    const rows = [];
+    if (!sq) {
+      rows.push(`
+        <button type="button" class="prov-option ${selectedProv === '' ? 'active' : ''}" data-prov-val="">
+          <span>${escapeHtml(t.fAllProv)}</span>
+          <span class="prov-option-count">(${fmtNum(provCountsCache.totalAll)})</span>
+        </button>
+      `);
+    }
+
+    const matching = provCountsCache.items.filter(
+      (it) => !sq || normText(it.es).includes(sq) || normText(it.ca).includes(sq)
+    );
+
+    for (const it of matching) {
+      const pname = lang === 'ca' ? it.ca : it.es;
+      rows.push(`
+        <button type="button" class="prov-option ${selectedProv === it.c ? 'active' : ''}" data-prov-val="${escapeHtml(it.c)}">
+          <span>${escapeHtml(pname)}</span>
+          <span class="prov-option-count">(${fmtNum(it.cnt)})</span>
+        </button>
+      `);
+    }
+
+    if (rows.length === 0) {
+      listEl.innerHTML = `<div class="prov-no-match">${escapeHtml(t.provNoMatch)}</div>`;
+    } else {
+      listEl.innerHTML = rows.join('');
+    }
+  }
+
+  function openProvDropdown() {
+    const wrap = $('provDropdownWrap');
+    const menu = $('provDropdownMenu');
+    const btn = $('provSelectBtn');
+    const inp = $('provSearchInput');
+    if (!wrap || !menu) return;
+    wrap.classList.add('open');
+    menu.classList.remove('hidden');
+    if (btn) btn.setAttribute('aria-expanded', 'true');
+    if (inp) {
+      inp.value = '';
+      renderProvDropdownOptions('');
+      setTimeout(() => inp.focus(), 15);
+    }
+  }
+
+  function closeProvDropdown() {
+    const wrap = $('provDropdownWrap');
+    const menu = $('provDropdownMenu');
+    const btn = $('provSelectBtn');
+    if (!wrap || !menu) return;
+    wrap.classList.remove('open');
+    menu.classList.add('hidden');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
   }
 
   function populateGuideFiltersWithCounts() {
@@ -438,25 +423,51 @@
     const all = window.SetasMotor.getSpecies();
     const q = normText($('searchInput').value.trim());
     const fHab = $('filterHabitat') ? $('filterHabitat').value : '';
-    const fZona = $('filterZona') ? $('filterZona').value : '';
-    const zQuery = $('filterZonaSearch') ? normText($('filterZonaSearch').value.trim()) : '';
     const fMes = $('filterMes') ? $('filterMes').value : '';
 
-    // Base filtrada por chip y texto de busqueda
-    const baseList = all.filter((s) => matchesChipAndQuery(s, currentFilter, q, true));
+    // Base filtrada por chip de toxicidad y texto de busqueda
+    const baseList = all.filter((s) => matchesChipAndQuery(s, currentFilter, q));
 
-    // 1. Habitat (respetando zona/provincia y estacion)
+    // 1. Provincias (respetando habitat y estacion activos; solo provincias con setas detectadas)
+    const provPool = baseList.filter(
+      (s) => matchesHabitatDetected(s, fHab) && matchesSeasonDetected(s, fMes)
+    );
+    const provItems = [];
+    let selectedProvLabel = `${t.fAllProv} (${fmtNum(provPool.length)})`;
+
+    if (provincesMapData && Array.isArray(provincesMapData.provinces)) {
+      const sortedProvs = provincesMapData.provinces
+        .slice()
+        .sort((a, b) => (lang === 'ca' ? a.ca : a.es).localeCompare(lang === 'ca' ? b.ca : b.es, lang));
+      for (const p of sortedProvs) {
+        const cnt = provPool.filter((s) => matchesProvFilter(s, p.c)).length;
+        if (cnt > 0 || p.c === selectedProv) {
+          provItems.push({ c: p.c, es: p.es, ca: p.ca, cnt });
+        }
+        if (p.c === selectedProv) {
+          const pname = lang === 'ca' ? p.ca : p.es;
+          selectedProvLabel = `${pname} (${fmtNum(cnt)})`;
+        }
+      }
+    }
+    provCountsCache = { totalAll: provPool.length, items: provItems };
+    const lblEl = $('provSelectLabel');
+    if (lblEl) lblEl.textContent = selectedProvLabel;
+    const inpEl = $('provSearchInput');
+    renderProvDropdownOptions(inpEl ? inpEl.value : '');
+
+    // 2. Habitat (respetando provincia y estacion; cada habitat muestra solo setas detectadas)
     const habEl = $('filterHabitat');
     if (habEl) {
       const pool = baseList.filter(
-        (s) => matchesAnyLocation(s, fZona, zQuery) && matchesMonthFilter(s, fMes)
+        (s) => matchesProvFilter(s, selectedProv) && matchesSeasonDetected(s, fMes)
       );
       const habOpts = [
         ['', t.fAllHab, pool.length],
-        ['pinar', t.optPinar, pool.filter((s) => Array.isArray(s.hb) && s.hb.includes('pinar')).length],
-        ['caducifolio', t.optCaducifolio, pool.filter((s) => Array.isArray(s.hb) && s.hb.includes('caducifolio')).length],
-        ['prado', t.optPrado, pool.filter((s) => Array.isArray(s.hb) && s.hb.includes('prado')).length],
-        ['madera', t.optMadera, pool.filter((s) => Array.isArray(s.hb) && s.hb.includes('madera')).length],
+        ['pinar', t.optPinar, pool.filter((s) => matchesHabitatDetected(s, 'pinar')).length],
+        ['caducifolio', t.optCaducifolio, pool.filter((s) => matchesHabitatDetected(s, 'caducifolio')).length],
+        ['prado', t.optPrado, pool.filter((s) => matchesHabitatDetected(s, 'prado')).length],
+        ['madera', t.optMadera, pool.filter((s) => matchesHabitatDetected(s, 'madera')).length],
       ];
       habEl.innerHTML = habOpts
         .map(([val, lbl, cnt]) => `<option value="${val}">${escapeHtml(lbl)} (${fmtNum(cnt)})</option>`)
@@ -464,70 +475,14 @@
       habEl.value = fHab;
     }
 
-    // 2. Zona / Provincia (respetando habitat y estacion, y acotado si hay texto en filterZonaSearch)
-    const zonaEl = $('filterZona');
-    if (zonaEl) {
-      const pool = baseList.filter(
-        (s) =>
-          (!fHab || (Array.isArray(s.hb) && s.hb.includes(fHab))) &&
-          matchesMonthFilter(s, fMes)
-      );
-      const zoneKeys = ['pirineo', 'cantabrico', 'mediterraneo', 'sistemas', 'sur'].filter(
-        (zk) =>
-          !zQuery ||
-          normText(I18N.es.zones[zk]).includes(zQuery) ||
-          normText(I18N.ca.zones[zk]).includes(zQuery)
-      );
-      const zGroupHtml = zoneKeys.length
-        ? `<optgroup label="${escapeHtml(t.fGroupZonas)}">${zoneKeys
-            .map((zk) => {
-              const cnt = pool.filter((s) => matchesZoneFilter(s, 'z:' + zk)).length;
-              return `<option value="z:${zk}">${escapeHtml(t.zones[zk])} (${fmtNum(cnt)})</option>`;
-            })
-            .join('')}</optgroup>`
-        : '';
-
-      let pGroupHtml = '';
-      if (provincesMapData && Array.isArray(provincesMapData.provinces)) {
-        const sortedProvs = provincesMapData.provinces
-          .filter((p) => !zQuery || normText(p.es).includes(zQuery) || normText(p.ca).includes(zQuery))
-          .slice()
-          .sort((a, b) => (lang === 'ca' ? a.ca : a.es).localeCompare(lang === 'ca' ? b.ca : b.es, lang));
-        if (sortedProvs.length) {
-          pGroupHtml = `
-            <optgroup label="${escapeHtml(t.fGroupProvs)}">
-              ${sortedProvs
-                .map((p) => {
-                  const pname = lang === 'ca' ? p.ca : p.es;
-                  const cnt = pool.filter((s) => matchesZoneFilter(s, 'p:' + p.c)).length;
-                  return `<option value="p:${p.c}">${escapeHtml(pname)} (${fmtNum(cnt)})</option>`;
-                })
-                .join('')}
-            </optgroup>
-          `;
-        }
-      }
-
-      const poolCount = zQuery ? pool.filter((s) => matchesZoneText(s, zQuery)).length : pool.length;
-      zonaEl.innerHTML = `
-        <option value="">${escapeHtml(t.fAllZona)} (${fmtNum(poolCount)})</option>
-        ${zGroupHtml}
-        ${pGroupHtml}
-      `;
-      zonaEl.value = fZona;
-    }
-
-    // 3. Estaciones del año (sin meses individuales)
+    // 3. Estaciones del año (sin "En temporada ahora" ni meses sueltos; solo setas detectadas)
     const mesEl = $('filterMes');
     if (mesEl) {
       const pool = baseList.filter(
-        (s) =>
-          (!fHab || (Array.isArray(s.hb) && s.hb.includes(fHab))) &&
-          matchesAnyLocation(s, fZona, zQuery)
+        (s) => matchesProvFilter(s, selectedProv) && matchesHabitatDetected(s, fHab)
       );
       const mesItems = [
         ['', t.fAllMes],
-        ['ahora', t.fMesNow],
         ['primavera', t.fSeasonSpring],
         ['verano', t.fSeasonSummer],
         ['otono', t.fSeasonAutumn],
@@ -535,7 +490,7 @@
       ];
       mesEl.innerHTML = mesItems
         .map(([val, lbl]) => {
-          const cnt = val ? pool.filter((s) => matchesMonthFilter(s, val)).length : pool.length;
+          const cnt = val ? pool.filter((s) => matchesSeasonDetected(s, val)).length : pool.length;
           return `<option value="${val}">${escapeHtml(lbl)} (${fmtNum(cnt)})</option>`;
         })
         .join('');
@@ -620,43 +575,35 @@
 
   function buildEcoMetaHtml(seta) {
     const t = I18N[lang];
-    const hasMonths = Array.isArray(seta.ep) && seta.ep.length > 0;
-    const hasZones = (Array.isArray(seta.z) && seta.z.length > 0) || (Array.isArray(seta.pf) && seta.pf.length > 0) || (Array.isArray(seta.po) && seta.po.length > 0);
-    if (!hasMonths && !hasZones) return '';
-
-    let monthsHtml = '';
-    if (hasMonths) {
-      const activeSet = new Set(seta.ep);
-      const cells = t.monthLetters
-        .map((ltr, idx) => {
-          const m = idx + 1;
-          const cls = `month-cell${activeSet.has(m) ? ' active' : ''}${m === CURRENT_MONTH ? ' now' : ''}`;
-          return `<span class="${cls}" title="${escapeHtml(t.monthFull[idx])}">${ltr}</span>`;
-        })
-        .join('');
-      monthsHtml = `
-        <div>
-          <div class="eco-row-head">
-            <span>${escapeHtml(t.ecoSeasonTitle)}</span>
-            <span class="eco-range-text">${escapeHtml(formatMonthsCompact(seta.ep))}</span>
-          </div>
-          <div class="month-strip">${cells}</div>
+    const ep = Array.isArray(seta.ep) ? seta.ep : [];
+    const activeSet = new Set(ep);
+    const cells = t.monthLetters
+      .map((ltr, idx) => {
+        const m = idx + 1;
+        const cls = `month-cell${activeSet.has(m) ? ' active' : ''}${m === CURRENT_MONTH ? ' now' : ''}`;
+        return `<span class="${cls}" title="${escapeHtml(t.monthFull[idx])}">${ltr}</span>`;
+      })
+      .join('');
+    const rangeTxt = ep.length > 0 ? formatMonthsCompact(ep) : t.noMonthsGbif;
+    const monthsHtml = `
+      <div>
+        <div class="eco-row-head">
+          <span>${escapeHtml(t.ecoSeasonTitle)}</span>
+          <span class="eco-range-text">${escapeHtml(rangeTxt)}</span>
         </div>
-      `;
-    }
+        <div class="month-strip">${cells}</div>
+      </div>
+    `;
 
-    let zonesHtml = '';
-    if (hasZones) {
-      zonesHtml = `
-        <div>
-          <div class="eco-row-head"><span>${escapeHtml(t.ecoZoneTitle)}</span></div>
-          <div class="eco-geo-wrap">
-            ${buildIberiaMapHtml(seta)}
-            <p class="eco-zone-footnote">${escapeHtml(t.mapSourceFootnote)}</p>
-          </div>
+    const zonesHtml = `
+      <div>
+        <div class="eco-row-head"><span>${escapeHtml(t.ecoZoneTitle)}</span></div>
+        <div class="eco-geo-wrap">
+          ${buildIberiaMapHtml(seta)}
+          <p class="eco-zone-footnote">${escapeHtml(t.mapSourceFootnote)}</p>
         </div>
-      `;
-    }
+      </div>
+    `;
 
     return `<div class="eco-meta-box">${monthsHtml}${zonesHtml}</div>`;
   }
@@ -668,7 +615,7 @@
     $('btnLangCa').classList.toggle('active', lang === 'ca');
     $('safetyStrip').textContent = t.safetyStrip;
     $('searchInput').placeholder = t.searchPlaceholder;
-    if ($('filterZonaSearch')) $('filterZonaSearch').placeholder = t.zoneSearchPlaceholder;
+    if ($('provSearchInput')) $('provSearchInput').placeholder = t.provSearchPlaceholder;
 
     document.querySelectorAll('[data-i18n]').forEach((el) => {
       const k = el.getAttribute('data-i18n');
@@ -1189,17 +1136,18 @@
     $('compareModal').classList.remove('hidden');
   }
 
-  function matchesMonthFilter(seta, fMes) {
-    if (!fMes) return true;
-    const ep = Array.isArray(seta.ep) ? seta.ep : [];
-    if (!ep.length) return false;
-    if (fMes === 'ahora') return ep.includes(CURRENT_MONTH);
-    if (fMes === 'primavera') return ep.some((m) => m === 3 || m === 4 || m === 5);
-    if (fMes === 'verano') return ep.some((m) => m === 6 || m === 7 || m === 8);
-    if (fMes === 'otono') return ep.some((m) => m === 9 || m === 10 || m === 11);
-    if (fMes === 'invierno') return ep.some((m) => m === 12 || m === 1 || m === 2);
-    const num = Number(fMes);
-    return num >= 1 && num <= 12 ? ep.includes(num) : true;
+  function clearGuideFilters() {
+    $('searchInput').value = '';
+    currentFilter = 'todas';
+    $('filterChips').querySelectorAll('.chip').forEach((c) => {
+      c.classList.toggle('active', c.dataset.filter === 'todas');
+    });
+    selectedProv = '';
+    if ($('provSearchInput')) $('provSearchInput').value = '';
+    closeProvDropdown();
+    if ($('filterHabitat')) $('filterHabitat').value = '';
+    if ($('filterMes')) $('filterMes').value = '';
+    renderGuide(true);
   }
 
   function renderGuide(reset) {
@@ -1210,23 +1158,26 @@
       populateGuideFiltersWithCounts();
       const q = normText($('searchInput').value.trim());
       const fHab = $('filterHabitat') ? $('filterHabitat').value : '';
-      const fZona = $('filterZona') ? $('filterZona').value : '';
-      const zQuery = $('filterZonaSearch') ? normText($('filterZonaSearch').value.trim()) : '';
       const fMes = $('filterMes') ? $('filterMes').value : '';
 
+      const hasActiveFilter = Boolean(
+        currentFilter !== 'todas' || q || selectedProv || fHab || fMes
+      );
+      const btnClear = $('btnClearFilters');
+      if (btnClear) btnClear.disabled = !hasActiveFilter;
+
       guideFiltered = all.filter((s) => {
-        if (!matchesChipAndQuery(s, currentFilter, q, true)) return false;
-        if (fHab && (!Array.isArray(s.hb) || !s.hb.includes(fHab))) return false;
-        if (!matchesAnyLocation(s, fZona, zQuery)) return false;
-        if (fMes && !matchesMonthFilter(s, fMes)) return false;
+        if (!matchesChipAndQuery(s, currentFilter, q)) return false;
+        if (!matchesProvFilter(s, selectedProv)) return false;
+        if (!matchesHabitatDetected(s, fHab)) return false;
+        if (!matchesSeasonDetected(s, fMes)) return false;
         return true;
       });
 
-      const provFilterCod = fZona && fZona.startsWith('p:') ? fZona.slice(2) : null;
       guideFiltered.sort((a, b) => {
-        if (provFilterCod) {
-          const aFreq = Array.isArray(a.pf) && a.pf.includes(provFilterCod) ? 1 : 0;
-          const bFreq = Array.isArray(b.pf) && b.pf.includes(provFilterCod) ? 1 : 0;
+        if (selectedProv) {
+          const aFreq = Array.isArray(a.pf) && a.pf.includes(selectedProv) ? 1 : 0;
+          const bFreq = Array.isArray(b.pf) && b.pf.includes(selectedProv) ? 1 : 0;
           if (aFreq !== bFreq) return bFreq - aFreq;
         }
         if (a.v !== b.v) return a.v ? -1 : 1;
@@ -1240,7 +1191,6 @@
       guideRendered = 0;
     }
 
-    const t = I18N[lang];
     const slice = guideFiltered.slice(guideRendered, guideRendered + 40);
     const frag = document.createDocumentFragment();
     for (const s of slice) {
@@ -1281,15 +1231,6 @@
       if (hadController && !swReloading) {
         swReloading = true;
         window.location.reload();
-      }
-    });
-    navigator.serviceWorker.addEventListener('message', (event) => {
-      if (event.data && event.data.type === 'PHOTOS_SYNC_STATUS') {
-        photoSyncState = {
-          saved: event.data.saved || 0,
-          total: event.data.total || 0,
-          done: Boolean(event.data.done),
-        };
       }
     });
     const triggerAutoCache = async () => {
@@ -1468,6 +1409,16 @@
     });
 
     document.body.addEventListener('click', (e) => {
+      if (!e.target.closest('#provDropdownWrap')) {
+        closeProvDropdown();
+      }
+      const provOpt = e.target.closest('[data-prov-val]');
+      if (provOpt) {
+        selectedProv = provOpt.dataset.provVal || '';
+        closeProvDropdown();
+        renderGuide(true);
+        return;
+      }
       const provPath = e.target.closest('.iberia-prov');
       if (provPath) {
         const box = provPath.closest('.iberia-map-box');
@@ -1519,21 +1470,37 @@
 
     $('searchInput').addEventListener('input', () => renderGuide(true));
     $('filterHabitat').addEventListener('change', () => renderGuide(true));
-    if ($('filterZonaSearch')) {
-      $('filterZonaSearch').addEventListener('input', () => {
-        if ($('filterZona')) $('filterZona').value = '';
-        renderGuide(true);
-      });
-    }
-    if ($('filterZona')) {
-      $('filterZona').addEventListener('change', () => {
-        if (!$('filterZona').value && $('filterZonaSearch')) {
-          $('filterZonaSearch').value = '';
-        }
-        renderGuide(true);
-      });
-    }
     if ($('filterMes')) $('filterMes').addEventListener('change', () => renderGuide(true));
+    if ($('btnClearFilters')) $('btnClearFilters').addEventListener('click', clearGuideFilters);
+
+    const provBtn = $('provSelectBtn');
+    if (provBtn) {
+      provBtn.addEventListener('click', () => {
+        const wrap = $('provDropdownWrap');
+        if (wrap && wrap.classList.contains('open')) closeProvDropdown();
+        else openProvDropdown();
+      });
+    }
+    const provInp = $('provSearchInput');
+    if (provInp) {
+      provInp.addEventListener('input', (e) => {
+        renderProvDropdownOptions(e.target.value);
+      });
+      provInp.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeProvDropdown();
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          const firstOpt = $('provOptionsList') && $('provOptionsList').querySelector('[data-prov-val]');
+          if (firstOpt) {
+            selectedProv = firstOpt.dataset.provVal || '';
+            closeProvDropdown();
+            renderGuide(true);
+          }
+        }
+      });
+    }
+
     $('filterChips').addEventListener('click', (e) => {
       const ch = e.target.closest('.chip');
       if (!ch) return;
