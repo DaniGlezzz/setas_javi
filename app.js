@@ -1146,6 +1146,14 @@
 
   async function initServiceWorker() {
     if (!('serviceWorker' in navigator)) return;
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    let swReloading = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (hadController && !swReloading) {
+        swReloading = true;
+        window.location.reload();
+      }
+    });
     navigator.serviceWorker.addEventListener('message', (event) => {
       if (event.data && event.data.type === 'PHOTOS_SYNC_STATUS') {
         photoSyncState = {
@@ -1165,7 +1173,8 @@
     };
     window.addEventListener('online', triggerAutoCache);
     try {
-      const reg = await navigator.serviceWorker.register('./sw.js');
+      const reg = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' });
+      reg.update().catch(() => {});
       await navigator.serviceWorker.ready;
       if (reg.active) {
         reg.active.postMessage({ type: 'CACHE_ALL_PHOTOS' });

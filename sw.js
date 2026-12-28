@@ -1,4 +1,4 @@
-const CORE_CACHE = 'setas-javi-core-v12';
+const CORE_CACHE = 'setas-javi-core-v13';
 const PHOTO_CACHE = 'setas-javi-fotos-v3';
 const CORE_ASSETS = [
   "./",
@@ -24,7 +24,7 @@ let syncingAllPhotos = false;
 async function cacheConReintento(cache, url, intentos = 3) {
   for (let i = 0; i < intentos; i++) {
     try {
-      const resp = await fetch(url);
+      const resp = await fetch(url, { cache: 'no-cache' });
       if (resp.ok) {
         await cache.put(url, resp);
         return true;
@@ -206,13 +206,43 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Archivos pesados/estaticos (modelo ONNX, WASM, iconos): Cache-First para maxima velocidad
+  const isHeavyStatic =
+    url.pathname.endsWith('.onnx') ||
+    url.pathname.endsWith('.wasm') ||
+    url.pathname.endsWith('.png');
+
+  if (isHeavyStatic) {
+    event.respondWith(
+      caches.open(CORE_CACHE).then(async (cache) => {
+        const cached = await cache.match(req);
+        if (cached) return cached;
+        const net = await fetch(req);
+        if (net.ok) cache.put(req, net.clone());
+        return net;
+      })
+    );
+    return;
+  }
+
+  // App shell (HTML, CSS, JS, JSON): Network-First con fallback a cache offline
   event.respondWith(
     caches.open(CORE_CACHE).then(async (cache) => {
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 3500);
+        const net = await fetch(req, { cache: 'no-cache', signal: ctrl.signal });
+        clearTimeout(timer);
+        if (net && net.ok) {
+          cache.put(req, net.clone());
+          return net;
+        }
+      } catch (_) {
+        // Sin cobertura o lento: servir desde cache local
+      }
       const cached = await cache.match(req);
       if (cached) return cached;
-      const net = await fetch(req);
-      if (net.ok) cache.put(req, net.clone());
-      return net;
+      return fetch(req);
     })
   );
 });
