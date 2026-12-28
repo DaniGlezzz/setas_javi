@@ -1,5 +1,5 @@
-const CORE_CACHE = 'setas-javi-core-v17';
-const PHOTO_CACHE = 'setas-javi-fotos-v3';
+const CORE_CACHE = 'setas-javi-core-v18';
+const PHOTO_CACHE = 'setas-javi-fotos-v4';
 const CORE_ASSETS = [
   "./",
   "./index.html",

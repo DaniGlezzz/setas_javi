@@ -1,5 +1,5 @@
 (function () {
-  const PHOTO_CACHE_NAME = 'setas-javi-fotos-v3';
+  const PHOTO_CACHE_NAME = 'setas-javi-fotos-v4';
   const MAX_PHOTOS = 4;
 
   const I18N = {
