@@ -41,11 +41,15 @@
       monthShort: ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'],
       monthFull: ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'],
       ecoSeasonTitle: '📅 Época del año',
-      ecoZoneTitle: '📍 Distribución por provincias',
-      mapLegendActive: (n) => `Mayor presencia (${n} prov.)`,
-      mapTapHint: 'Toca una provincia para ver su nombre',
-      provPresent: 'Presencia frecuente',
-      provRare: 'Menos frecuente',
+      ecoZoneTitle: '📍 Distribución real en España (GBIF)',
+      mapLegendFreq: (n) => `Frecuente (${n})`,
+      mapLegendOcc: (n) => `Ocasional (${n})`,
+      mapNoGbif: 'Sin citas registradas en GBIF España',
+      mapGbifFootnote: (n) => `Datos GBIF España (${n} citas)`,
+      mapTapHint: 'Toca una provincia para ver su presencia',
+      provFreq: 'Presencia frecuente',
+      provOcc: 'Presencia ocasional',
+      provNone: 'Sin citas registradas',
       allYear: 'Todo el año',
       fAllZona: 'Zona / Provincia: todas',
       fGroupZonas: 'Zonas ibéricas',
@@ -176,11 +180,15 @@
       monthShort: ['Gen', 'Feb', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Oct', 'Nov', 'Des'],
       monthFull: ['Gener', 'Febrer', 'Març', 'Abril', 'Maig', 'Juny', 'Juliol', 'Agost', 'Setembre', 'Octubre', 'Novembre', 'Desembre'],
       ecoSeasonTitle: "📅 Època de l'any",
-      ecoZoneTitle: '📍 Distribució per províncies',
-      mapLegendActive: (n) => `Major presència (${n} prov.)`,
-      mapTapHint: 'Toca una província per veure el nom',
-      provPresent: 'Presència freqüent',
-      provRare: 'Menys freqüent',
+      ecoZoneTitle: '📍 Distribució real a Espanya (GBIF)',
+      mapLegendFreq: (n) => `Freqüent (${n})`,
+      mapLegendOcc: (n) => `Ocasional (${n})`,
+      mapNoGbif: 'Sense cites registrades a GBIF Espanya',
+      mapGbifFootnote: (n) => `Dades GBIF Espanya (${n} cites)`,
+      mapTapHint: 'Toca una província per veure la presència',
+      provFreq: 'Presència freqüent',
+      provOcc: 'Presència ocasional',
+      provNone: 'Sense cites registrades',
       allYear: "Tot l'any",
       fAllZona: 'Zona / Província: totes',
       fGroupZonas: 'Zones ibèriques',
@@ -375,15 +383,16 @@
 
   function matchesZoneFilter(seta, fZona) {
     if (!fZona) return true;
+    if (fZona.startsWith('p:')) {
+      const cod = fZona.slice(2);
+      const pf = Array.isArray(seta.pf) ? seta.pf : [];
+      const po = Array.isArray(seta.po) ? seta.po : [];
+      return pf.includes(cod) || po.includes(cod);
+    }
     const zs = Array.isArray(seta.z) ? seta.z : [];
     if (zs.includes('amplia')) return true;
     if (fZona.startsWith('z:')) {
       return zs.includes(fZona.slice(2));
-    }
-    if (fZona.startsWith('p:')) {
-      const prov = provinceByCode.get(fZona.slice(2));
-      if (!prov) return true;
-      return prov.z.some((zk) => zs.includes(zk));
     }
     return zs.includes(fZona);
   }
@@ -546,25 +555,41 @@
       .join(', ');
   }
 
-  function buildIberiaMapHtml(zones) {
+  function buildIberiaMapHtml(seta) {
     if (!provincesMapData || !Array.isArray(provincesMapData.provinces)) return '';
     const t = I18N[lang];
-    const zSet = new Set(Array.isArray(zones) ? zones : []);
-    const isAll = zSet.has('amplia');
+    const pfSet = new Set(Array.isArray(seta.pf) ? seta.pf : []);
+    const poSet = new Set(Array.isArray(seta.po) ? seta.po : []);
+    const hasReal = pfSet.size > 0 || poSet.size > 0;
 
-    let activeCount = 0;
     const pathsHtml = provincesMapData.provinces
       .map((p) => {
-        const active = isAll || p.z.some((zk) => zSet.has(zk));
-        if (active) activeCount++;
+        let level = 'none';
+        if (pfSet.has(p.c)) level = 'freq';
+        else if (poSet.has(p.c)) level = 'occ';
         const pname = lang === 'ca' ? p.ca : p.es;
-        const statusTxt = active ? t.provPresent : t.provRare;
-        return `<path class="iberia-prov${active ? ' active' : ''}" d="${p.d}" data-prov-name="${escapeHtml(pname)}"><title>${escapeHtml(pname)} — ${escapeHtml(statusTxt)}</title></path>`;
+        const statusTxt = level === 'freq' ? t.provFreq : (level === 'occ' ? t.provOcc : t.provNone);
+        const cls = level === 'none' ? 'iberia-prov' : `iberia-prov ${level}`;
+        return `<path class="${cls}" d="${p.d}" data-prov-name="${escapeHtml(pname)}" data-prov-level="${level}"><title>${escapeHtml(pname)} — ${escapeHtml(statusTxt)}</title></path>`;
       })
       .join('');
 
     const [bx, by, bw, bh] = provincesMapData.canBox || [4, 202, 70, 38];
     const canBoxHtml = `<rect class="iberia-can-box" x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="4"></rect>`;
+
+    let legendHtml = '';
+    if (hasReal) {
+      const items = [];
+      if (pfSet.size > 0) {
+        items.push(`<span class="iberia-legend-item"><span class="iberia-legend-dot"></span>${escapeHtml(t.mapLegendFreq(pfSet.size))}</span>`);
+      }
+      if (poSet.size > 0) {
+        items.push(`<span class="iberia-legend-item"><span class="iberia-legend-dot occ"></span>${escapeHtml(t.mapLegendOcc(poSet.size))}</span>`);
+      }
+      legendHtml = items.join('');
+    } else {
+      legendHtml = `<span class="iberia-legend-empty">${escapeHtml(t.mapNoGbif)}</span>`;
+    }
 
     return `
       <div class="iberia-map-box">
@@ -572,10 +597,7 @@
           ${canBoxHtml}
           ${pathsHtml}
         </svg>
-        <div class="iberia-map-legend">
-          <span class="iberia-legend-dot"></span>
-          <span>${escapeHtml(t.mapLegendActive(activeCount))}</span>
-        </div>
+        <div class="iberia-map-legend">${legendHtml}</div>
         <div class="iberia-prov-tip">${escapeHtml(t.mapTapHint)}</div>
       </div>
     `;
@@ -584,7 +606,7 @@
   function buildEcoMetaHtml(seta) {
     const t = I18N[lang];
     const hasMonths = Array.isArray(seta.ep) && seta.ep.length > 0;
-    const hasZones = Array.isArray(seta.z) && seta.z.length > 0;
+    const hasZones = (Array.isArray(seta.z) && seta.z.length > 0) || (Array.isArray(seta.pf) && seta.pf.length > 0) || (Array.isArray(seta.po) && seta.po.length > 0);
     if (!hasMonths && !hasZones) return '';
 
     let monthsHtml = '';
@@ -610,13 +632,19 @@
 
     let zonesHtml = '';
     if (hasZones) {
-      const zoneNames = seta.z.map((zk) => t.zones[zk] || zk).join(' · ');
+      const footnoteParts = [];
+      if (seta.gb && seta.gb > 0) {
+        footnoteParts.push(t.mapGbifFootnote(fmtNum(seta.gb)));
+      }
+      if (Array.isArray(seta.z) && seta.z.length > 0) {
+        footnoteParts.push(seta.z.map((zk) => t.zones[zk] || zk).join(' · '));
+      }
       zonesHtml = `
         <div>
           <div class="eco-row-head"><span>${escapeHtml(t.ecoZoneTitle)}</span></div>
           <div class="eco-geo-wrap">
-            ${buildIberiaMapHtml(seta.z)}
-            <p class="eco-zone-footnote">${escapeHtml(zoneNames)}</p>
+            ${buildIberiaMapHtml(seta)}
+            <p class="eco-zone-footnote">${escapeHtml(footnoteParts.join(' — '))}</p>
           </div>
         </div>
       `;
@@ -1093,7 +1121,13 @@
         return true;
       });
 
+      const provFilterCod = fZona && fZona.startsWith('p:') ? fZona.slice(2) : null;
       guideFiltered.sort((a, b) => {
+        if (provFilterCod) {
+          const aFreq = Array.isArray(a.pf) && a.pf.includes(provFilterCod) ? 1 : 0;
+          const bFreq = Array.isArray(b.pf) && b.pf.includes(provFilterCod) ? 1 : 0;
+          if (aFreq !== bFreq) return bFreq - aFreq;
+        }
         if (a.v !== b.v) return a.v ? -1 : 1;
         const aNom = a.ca || a.es ? 1 : 0;
         const bNom = b.ca || b.es ? 1 : 0;
@@ -1295,8 +1329,10 @@
           const tip = box.querySelector('.iberia-prov-tip');
           if (tip) {
             const pname = provPath.dataset.provName || '';
-            const isAct = provPath.classList.contains('active');
-            tip.textContent = `📍 ${pname} · ${isAct ? I18N[lang].provPresent : I18N[lang].provRare}`;
+            const lvl = provPath.dataset.provLevel || 'none';
+            const t = I18N[lang];
+            const statusTxt = lvl === 'freq' ? t.provFreq : (lvl === 'occ' ? t.provOcc : t.provNone);
+            tip.textContent = `📍 ${pname} · ${statusTxt}`;
           }
         }
         return;

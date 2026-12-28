@@ -856,10 +856,16 @@ body {
   transition: fill 0.14s ease, opacity 0.14s ease;
 }
 
-.iberia-prov.active {
+.iberia-prov.occ {
+  fill: #74c69d;
+  stroke: #ffffff;
+  stroke-width: 0.76;
+}
+
+.iberia-prov.freq {
   fill: #146c43;
   stroke: #ffffff;
-  stroke-width: 0.8;
+  stroke-width: 0.82;
 }
 
 .iberia-prov:hover {
@@ -875,11 +881,18 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  margin-top: 3px;
-  font-size: 0.69rem;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 0.68rem;
   font-weight: 700;
-  color: #14532d;
+  color: #24392b;
+}
+
+.iberia-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .iberia-legend-dot {
@@ -889,6 +902,15 @@ body {
   background: #146c43;
   display: inline-block;
   flex-shrink: 0;
+}
+
+.iberia-legend-dot.occ {
+  background: #74c69d;
+}
+
+.iberia-legend-empty {
+  color: var(--muted);
+  font-weight: 600;
 }
 
 .iberia-prov-tip {
