@@ -189,6 +189,20 @@ window.SetasMotor = (function () {
       }
     }
 
+    const mesNum = Number(answers.mes);
+    if (mesNum >= 1 && mesNum <= 12 && Array.isArray(seta.ep) && seta.ep.length > 0) {
+      const prevM = mesNum === 1 ? 12 : mesNum - 1;
+      const nextM = mesNum === 12 ? 1 : mesNum + 1;
+      if (seta.ep.includes(mesNum)) {
+        mult *= 1.12;
+        concordancias++;
+      } else if (seta.ep.includes(prevM) || seta.ep.includes(nextM)) {
+        mult *= 0.96;
+      } else {
+        mult *= 0.78;
+      }
+    }
+
     return { mult, concordancias, contradicciones };
   }
 

@@ -132,6 +132,11 @@
             <button type="button" class="pill" data-val="madera" data-i18n="optMadera">Madera / Tronco</button>
           </div>
         </div>
+
+        <div class="q-block">
+          <label class="q-label" for="qMes" data-i18n="qMesLabel">📅 Mes de la observación (ajuste suave de temporada)</label>
+          <select id="qMes" class="guide-select" aria-label="Mes de la observación"></select>
+        </div>
       </div>
 
       <button id="btnIdentificar" class="btn btn-cta" type="button" disabled>
@@ -204,6 +209,8 @@
             <option value="prado" data-i18n="optPrado">Prado / Hierba</option>
             <option value="madera" data-i18n="optMadera">Madera / Tronco</option>
           </select>
+          <select id="filterZona" class="guide-select" aria-label="Zona geográfica"></select>
+          <select id="filterMes" class="guide-select" aria-label="Época del año"></select>
         </div>
         <p id="guideCount" class="guide-count"></p>
       </div>

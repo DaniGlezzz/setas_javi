@@ -32,6 +32,38 @@
       q2Label: '¿Tiene anillo en el pie?',
       qVolvaLabel: '¿Tiene volva (saco o funda) en la base del pie?',
       q3Label: '¿Dónde ha crecido?',
+      qMesLabel: '📅 Mes de la observación (ajuste suave de temporada)',
+      mesIgnore: 'Cualquier mes (no aplicar ajuste)',
+      mesCurrentSuffix: ' (mes actual)',
+      monthLetters: ['E', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'],
+      monthShort: ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'],
+      monthFull: ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'],
+      ecoSeasonTitle: '📅 Época del año',
+      ecoZoneTitle: '📍 Zonas más frecuentes',
+      allYear: 'Todo el año',
+      fAllZona: 'Zona: cualquiera',
+      fAllMes: 'Época: cualquiera',
+      fMesNow: '📅 En temporada ahora',
+      fSeasonSpring: '🌱 Primavera (Mar–May)',
+      fSeasonSummer: '☀️ Verano (Jun–Ago)',
+      fSeasonAutumn: '🍂 Otoño (Sep–Nov)',
+      fSeasonWinter: '❄️ Invierno (Dic–Feb)',
+      zones: {
+        pirineo: 'Pirineos y Prepirineo',
+        cantabrico: 'Norte / Cornisa Cantábrica',
+        mediterraneo: 'Litoral y Bosque Mediterráneo',
+        sistemas: 'Sistema Ibérico y Central',
+        sur: 'Centro-Sur y Andalucía',
+        amplia: 'Toda la Península',
+      },
+      zonesShort: {
+        pirineo: 'Pirineos',
+        cantabrico: 'Norte',
+        mediterraneo: 'Mediterráneo',
+        sistemas: 'S. Ibérico/Central',
+        sur: 'Centro-Sur',
+        amplia: 'Toda la Península',
+      },
       optUnknown: 'No sé',
       optLaminas: 'Láminas',
       optPoros: 'Esponja / Poros',
@@ -127,6 +159,38 @@
       q2Label: 'Té anell al peu?',
       qVolvaLabel: 'Té volva (sac o funda) a la base del peu?',
       q3Label: 'On ha crescut?',
+      qMesLabel: "📅 Mes de l'observació (ajust suau de temporada)",
+      mesIgnore: 'Qualsevol mes (no aplicar ajust)',
+      mesCurrentSuffix: ' (mes actual)',
+      monthLetters: ['G', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'],
+      monthShort: ['Gen', 'Feb', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Oct', 'Nov', 'Des'],
+      monthFull: ['Gener', 'Febrer', 'Març', 'Abril', 'Maig', 'Juny', 'Juliol', 'Agost', 'Setembre', 'Octubre', 'Novembre', 'Desembre'],
+      ecoSeasonTitle: "📅 Època de l'any",
+      ecoZoneTitle: '📍 Zones més freqüents',
+      allYear: "Tot l'any",
+      fAllZona: 'Zona: qualsevol',
+      fAllMes: 'Època: qualsevol',
+      fMesNow: '📅 En temporada ara',
+      fSeasonSpring: '🌱 Primavera (Mar–Mai)',
+      fSeasonSummer: '☀️ Estiu (Jun–Ago)',
+      fSeasonAutumn: '🍂 Tardor (Set–Nov)',
+      fSeasonWinter: '❄️ Hivern (Des–Feb)',
+      zones: {
+        pirineo: 'Pirineus i Prepirineu',
+        cantabrico: 'Nord / Cornisa Cantàbrica',
+        mediterraneo: 'Litoral i Bosc Mediterrani',
+        sistemas: 'Sistema Ibèric i Central',
+        sur: 'Centre-Sud i Andalusia',
+        amplia: 'Tota la Península',
+      },
+      zonesShort: {
+        pirineo: 'Pirineus',
+        cantabrico: 'Nord',
+        mediterraneo: 'Mediterrani',
+        sistemas: 'S. Ibèric/Central',
+        sur: 'Centre-Sud',
+        amplia: 'Tota la Península',
+      },
       optUnknown: 'No ho sé',
       optLaminas: 'Làmines',
       optPoros: 'Esponja / Porus',
@@ -195,9 +259,10 @@
     },
   };
 
+  const CURRENT_MONTH = new Date().getMonth() + 1;
   let lang = localStorage.getItem('setas_javi_lang') || 'es';
   let offlineState = 'loading';
-  let answers = { himeneo: 'desconocido', anillo: 'desconocido', volva: 'desconocido', habitat: 'desconocido' };
+  let answers = { himeneo: 'desconocido', anillo: 'desconocido', volva: 'desconocido', habitat: 'desconocido', mes: CURRENT_MONTH };
   let lastResult = null;
   let currentFilter = 'destacadas';
   let guideRendered = 0;
@@ -293,6 +358,126 @@
     }
   }
 
+  function populateSeasonAndZoneSelects() {
+    const t = I18N[lang];
+
+    // 1. Selector de mes en Paso 2 (Identificar)
+    const qMes = $('qMes');
+    if (qMes) {
+      const prevVal = answers.mes === 'desconocido' ? 'desconocido' : String(answers.mes || CURRENT_MONTH);
+      let opts = `<option value="desconocido">${escapeHtml(t.mesIgnore)}</option>`;
+      for (let m = 1; m <= 12; m++) {
+        const suffix = m === CURRENT_MONTH ? t.mesCurrentSuffix : '';
+        opts += `<option value="${m}">${escapeHtml(t.monthFull[m - 1] + suffix)}</option>`;
+      }
+      qMes.innerHTML = opts;
+      qMes.value = prevVal;
+    }
+
+    // 2. Selector de Zona en Guia
+    const fZona = $('filterZona');
+    if (fZona) {
+      const prevZ = fZona.value || '';
+      const zoneKeys = ['pirineo', 'cantabrico', 'mediterraneo', 'sistemas', 'sur'];
+      let zOpts = `<option value="">${escapeHtml(t.fAllZona)}</option>`;
+      for (const zk of zoneKeys) {
+        zOpts += `<option value="${zk}">${escapeHtml(t.zones[zk])}</option>`;
+      }
+      fZona.innerHTML = zOpts;
+      fZona.value = prevZ;
+    }
+
+    // 3. Selector de Epoca/Mes en Guia
+    const fMes = $('filterMes');
+    if (fMes) {
+      const prevM = fMes.value || '';
+      let mOpts = `
+        <option value="">${escapeHtml(t.fAllMes)}</option>
+        <option value="ahora">${escapeHtml(t.fMesNow)} (${escapeHtml(t.monthShort[CURRENT_MONTH - 1])})</option>
+        <option value="primavera">${escapeHtml(t.fSeasonSpring)}</option>
+        <option value="verano">${escapeHtml(t.fSeasonSummer)}</option>
+        <option value="otono">${escapeHtml(t.fSeasonAutumn)}</option>
+        <option value="invierno">${escapeHtml(t.fSeasonWinter)}</option>
+      `;
+      for (let m = 1; m <= 12; m++) {
+        mOpts += `<option value="${m}">${escapeHtml(t.monthFull[m - 1])}</option>`;
+      }
+      fMes.innerHTML = mOpts;
+      fMes.value = prevM;
+    }
+  }
+
+  function formatMonthsCompact(ep) {
+    if (!Array.isArray(ep) || ep.length === 0) return '';
+    const t = I18N[lang];
+    if (ep.length >= 11) return t.allYear;
+    const set = new Set(ep);
+    // Agrupar meses contiguos (teniendo en cuenta el cruce Dic->Ene si aplica)
+    const runs = [];
+    let start = null;
+    for (let m = 1; m <= 12; m++) {
+      if (set.has(m)) {
+        if (start === null) start = m;
+      } else if (start !== null) {
+        runs.push([start, m - 1]);
+        start = null;
+      }
+    }
+    if (start !== null) runs.push([start, 12]);
+    if (runs.length > 1 && runs[0][0] === 1 && runs[runs.length - 1][1] === 12) {
+      const merged = [runs[runs.length - 1][0], runs[0][1]];
+      runs.pop();
+      runs.shift();
+      runs.push(merged);
+    }
+    return runs
+      .map(([a, b]) => (a === b ? t.monthShort[a - 1] : `${t.monthShort[a - 1]}–${t.monthShort[b - 1]}`))
+      .join(', ');
+  }
+
+  function buildEcoMetaHtml(seta) {
+    const t = I18N[lang];
+    const hasMonths = Array.isArray(seta.ep) && seta.ep.length > 0;
+    const hasZones = Array.isArray(seta.z) && seta.z.length > 0;
+    if (!hasMonths && !hasZones) return '';
+
+    let monthsHtml = '';
+    if (hasMonths) {
+      const activeSet = new Set(seta.ep);
+      const cells = t.monthLetters
+        .map((ltr, idx) => {
+          const m = idx + 1;
+          const cls = `month-cell${activeSet.has(m) ? ' active' : ''}${m === CURRENT_MONTH ? ' now' : ''}`;
+          return `<span class="${cls}" title="${escapeHtml(t.monthFull[idx])}">${ltr}</span>`;
+        })
+        .join('');
+      monthsHtml = `
+        <div>
+          <div class="eco-row-head">
+            <span>${escapeHtml(t.ecoSeasonTitle)}</span>
+            <span class="eco-range-text">${escapeHtml(formatMonthsCompact(seta.ep))}</span>
+          </div>
+          <div class="month-strip">${cells}</div>
+        </div>
+      `;
+    }
+
+    let zonesHtml = '';
+    if (hasZones) {
+      const chips = seta.z
+        .map((zk) => `<span class="zone-chip">${escapeHtml(t.zones[zk] || zk)}</span>`)
+        .join('');
+      zonesHtml = `
+        <div>
+          <div class="eco-row-head"><span>${escapeHtml(t.ecoZoneTitle)}</span></div>
+          <div class="zone-chips">${chips}</div>
+        </div>
+      `;
+    }
+
+    return `<div class="eco-meta-box">${monthsHtml}${zonesHtml}</div>`;
+  }
+
   function applyLang() {
     const t = I18N[lang];
     document.documentElement.lang = lang;
@@ -310,6 +495,7 @@
       if (typeof t[k] === 'string') el.innerHTML = t[k];
     });
 
+    populateSeasonAndZoneSelects();
     renderOfflineBadge();
     renderPhotoSlots();
     updateAllSpeciesChip();
@@ -654,6 +840,7 @@
                 <div class="names-block">${buildNamesHtml(s)}</div>
               </div>
               <p class="desc-text">${escapeHtml(desc)}</p>
+              ${buildEcoMetaHtml(s)}
               ${buildConfHtml(s)}
             </div>
           </article>
@@ -678,6 +865,7 @@
       ${photoHtml}
       <div class="names-block">${buildNamesHtml(seta)}</div>
       <p class="desc-text">${escapeHtml(desc)}</p>
+      ${buildEcoMetaHtml(seta)}
       ${buildConfHtml(seta)}
     `;
     $('detailModal').classList.remove('hidden');
@@ -726,13 +914,28 @@
     $('compareModal').classList.remove('hidden');
   }
 
+  function matchesMonthFilter(seta, fMes) {
+    if (!fMes) return true;
+    const ep = Array.isArray(seta.ep) ? seta.ep : [];
+    if (!ep.length) return false;
+    if (fMes === 'ahora') return ep.includes(CURRENT_MONTH);
+    if (fMes === 'primavera') return ep.some((m) => m === 3 || m === 4 || m === 5);
+    if (fMes === 'verano') return ep.some((m) => m === 6 || m === 7 || m === 8);
+    if (fMes === 'otono') return ep.some((m) => m === 9 || m === 10 || m === 11);
+    if (fMes === 'invierno') return ep.some((m) => m === 12 || m === 1 || m === 2);
+    const num = Number(fMes);
+    return num >= 1 && num <= 12 ? ep.includes(num) : true;
+  }
+
   function renderGuide(reset) {
     const all = window.SetasMotor.getSpecies();
     if (!all.length) return;
     const q = normText($('searchInput').value.trim());
     const fHim = $('filterHimeneo').value;
     const fHab = $('filterHabitat').value;
-    const hasExtraFilter = Boolean(q || fHim || fHab);
+    const fZona = $('filterZona') ? $('filterZona').value : '';
+    const fMes = $('filterMes') ? $('filterMes').value : '';
+    const hasExtraFilter = Boolean(q || fHim || fHab || fZona || fMes);
 
     if (reset) {
       guideFiltered = all.filter((s) => {
@@ -743,6 +946,11 @@
         }
         if (fHim && s.h !== fHim) return false;
         if (fHab && (!Array.isArray(s.hb) || !s.hb.includes(fHab))) return false;
+        if (fZona) {
+          const zs = Array.isArray(s.z) ? s.z : [];
+          if (!zs.includes(fZona) && !zs.includes('amplia')) return false;
+        }
+        if (fMes && !matchesMonthFilter(s, fMes)) return false;
         if (!q) return true;
         return (
           normText(s.sci).includes(q) ||
@@ -763,11 +971,23 @@
       guideRendered = 0;
     }
 
+    const t = I18N[lang];
     const slice = guideFiltered.slice(guideRendered, guideRendered + 40);
     const frag = document.createDocumentFragment();
     for (const s of slice) {
       const tm = toxMeta(s.tox);
       const mainName = lang === 'ca' ? (s.ca || s.es || s.sci) : (s.es || s.ca || s.sci);
+      const seasonStr = formatMonthsCompact(s.ep);
+      const zoneStr = Array.isArray(s.z) && s.z.length
+        ? s.z.slice(0, 2).map((zk) => t.zonesShort[zk] || zk).join(', ') + (s.z.length > 2 ? '…' : '')
+        : '';
+      const metaParts = [];
+      if (seasonStr) metaParts.push(`📅 ${seasonStr}`);
+      if (zoneStr) metaParts.push(`📍 ${zoneStr}`);
+      const metaHtml = metaParts.length
+        ? `<p class="guide-meta-line">${escapeHtml(metaParts.join(' · '))}</p>`
+        : '';
+
       const div = document.createElement('div');
       div.className = 'guide-item';
       div.dataset.id = s.id;
@@ -777,6 +997,7 @@
           <p class="guide-title">${escapeHtml(mainName)}</p>
           <p class="guide-sub">${escapeHtml(s.sci)}</p>
           <span class="tox-badge ${tm.cls}" style="font-size:0.72rem;padding:3px 8px">${escapeHtml(tm.label)}</span>
+          ${metaHtml}
         </div>
       `;
       div.addEventListener('click', () => openDetail(s));
@@ -854,6 +1075,13 @@
     wirePills('qVolva', 'volva');
     wirePills('qHabitat', 'habitat');
 
+    const qMesEl = $('qMes');
+    if (qMesEl) {
+      qMesEl.addEventListener('change', (e) => {
+        answers.mes = e.target.value === 'desconocido' ? 'desconocido' : Number(e.target.value);
+      });
+    }
+
     $('btnLangEs').addEventListener('click', () => {
       lang = 'es';
       localStorage.setItem('setas_javi_lang', 'es');
@@ -898,6 +1126,8 @@
       resetPills('qAnillo', 'anillo');
       resetPills('qVolva', 'volva');
       resetPills('qHabitat', 'habitat');
+      answers.mes = CURRENT_MONTH;
+      if ($('qMes')) $('qMes').value = String(CURRENT_MONTH);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -981,6 +1211,8 @@
     $('searchInput').addEventListener('input', () => renderGuide(true));
     $('filterHimeneo').addEventListener('change', () => renderGuide(true));
     $('filterHabitat').addEventListener('change', () => renderGuide(true));
+    if ($('filterZona')) $('filterZona').addEventListener('change', () => renderGuide(true));
+    if ($('filterMes')) $('filterMes').addEventListener('change', () => renderGuide(true));
     $('filterChips').addEventListener('click', (e) => {
       const ch = e.target.closest('.chip');
       if (!ch) return;
