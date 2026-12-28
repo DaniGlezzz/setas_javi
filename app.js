@@ -1,5 +1,6 @@
 (function () {
   const PHOTO_CACHE_NAME = 'setas-javi-fotos-v3';
+  const MAX_PHOTOS = 4;
 
   const I18N = {
     es: {
@@ -7,10 +8,24 @@
       offlineLoading: 'Preparando modo sin conexión...',
       offlineLocal: 'Modo local',
       safetyStrip: '⚠️ Ninguna aplicación sustituye a un experto antes de consumir setas silvestres.',
-      step1Title: 'Foto de la seta',
+      step1Title: 'Fotos de la seta',
+      step1Hint: 'Añade entre 1 y 4 fotos desde distintos ángulos para mejorar la precisión.',
+      photoTipsTitle: 'Cómo hacer buenas fotos',
+      photoTip1: '<strong>Centra la seta y acércate:</strong> el análisis recorta en cuadrado.',
+      photoTip2: '<strong>Luz natural sin flash:</strong> evita sombras duras o contraluz.',
+      photoTip3: '<strong>Usa varios ángulos (2–4 fotos):</strong> sombrero, debajo (láminas/poros) y pie entero con su base.',
       takePhoto: 'Hacer foto',
       pickGallery: 'Elegir de galería',
+      addCamera: 'Añadir con cámara',
+      addGallery: 'Añadir de galería',
       changePhoto: 'Cambiar foto',
+      clearPhotos: 'Borrar fotos',
+      clearOnePhoto: 'Borrar foto',
+      photoSlotLabels: ['Sombrero', 'Debajo / Láminas', 'Pie y base', 'Entorno / Extra'],
+      angleHint1: '💡 Consejo: añade una 2.ª foto por debajo del sombrero (láminas o poros).',
+      angleHint2: '💡 Consejo: añade una 3.ª foto mostrando el pie completo y su base.',
+      angleHint3: '💡 Opcional: puedes añadir 1 foto más del entorno o un detalle.',
+      angleHintMax: '✓ Máximo de 4 fotos alcanzado. ¡Listo para identificar!',
       step2Title: '3 pistas rápidas (opcional)',
       step2Hint: 'Ayudan a afinar la probabilidad. Si dudas, déjalo en "No sé".',
       q1Label: '¿Qué tiene debajo del sombrero?',
@@ -29,15 +44,18 @@
       optPrado: 'Prado / Hierba',
       optMadera: 'Madera / Tronco',
       btnIdentify: 'Identificar seta',
+      btnIdentifyMulti: (n) => `Identificar con ${n} fotos`,
       resultsTitle: 'Posibles especies',
       newScan: '🏠 Volver al inicio',
       backHome: 'Volver al menú de inicio',
       btnHomeShort: 'Inicio',
       rankPrefix: 'Opción',
       certaintyLabel: 'Seguridad de que es esta seta:',
-      yourPhotoHint: 'Tu foto (toca cualquier foto de referencia para comparar)',
+      consensusText: (match, total) => `✓ Coincide en ${match} de ${total} fotos`,
+      yourPhotoHint: 'Tus fotos (toca cualquier foto de referencia para comparar)',
+      yourPhotoHintSingle: 'Tu foto (toca cualquier foto de referencia para comparar)',
       lowConfTitle: 'Resultado poco fiable',
-      lowConfBody: (pct) => `La coincidencia visual es baja (${pct} %). Puede que la foto esté borrosa, lejos, con poca luz o que no sea una seta. Repite la foto más cerca y bien enfocada.`,
+      lowConfBody: (pct) => `La coincidencia visual es baja (${pct} %). Puede que las fotos estén borrosas, lejos, con poca luz o que no sea una seta. Prueba a añadir fotos más cerca y enfocadas (sombrero y láminas/poros).`,
       toxicAlertTitle: '¡Atención! Riesgo de confusión tóxica',
       toxicAlertBody: 'Entre las especies visualmente más parecidas aparece al menos una seta tóxica o muy tóxica: ',
       toxicConfBody: 'Además, el candidato principal puede confundirse en el campo con: ',
@@ -57,6 +75,7 @@
       confTitle: '⚠️ Cuidado, se puede confundir con:',
       compareTitle: 'Comparación visual',
       yourPhoto: 'Tu foto',
+      yourPhotoNum: (idx, total) => (total > 1 ? `Tu foto ${idx + 1} de ${total}` : 'Tu foto'),
       loadMore: 'Mostrar más especies',
       offlinePackTitle: 'Paquete completo de fotos sin cobertura',
       offlinePackState: (saved, total) => `${saved} / ${total} fotos guardadas en el móvil. Pulsa con Wi-Fi para descargar las restantes y consultarlas sin cobertura.`,
@@ -68,6 +87,7 @@
       stepModelInit: 'Preparando análisis en el dispositivo...',
       stepModelReady: 'Motor local listo',
       stepAnalyzing: 'Analizando la foto en local...',
+      stepAnalyzingPhoto: (cur, tot) => `Analizando foto ${cur} de ${tot} en local...`,
       stepDone: 'Listo',
       errAnalyze: 'Error al analizar la foto: ',
       shownCount: (a, b) => `Mostrando ${a} de ${b} especies`,
@@ -77,10 +97,24 @@
       offlineLoading: 'Preparant mode sense connexió...',
       offlineLocal: 'Mode local',
       safetyStrip: '⚠️ Cap aplicació substitueix un expert abans de consumir bolets silvestres.',
-      step1Title: 'Foto del bolet',
+      step1Title: 'Fotos del bolet',
+      step1Hint: 'Afegeix entre 1 i 4 fotos des de diferents angles per millorar la precisió.',
+      photoTipsTitle: 'Com fer bones fotos',
+      photoTip1: '<strong>Centra el bolet i acosta-t\'hi:</strong> l\'anàlisi retalla en quadrat.',
+      photoTip2: '<strong>Llum natural sense flaix:</strong> evita ombres dures o contrallum.',
+      photoTip3: '<strong>Usa diversos angles (2–4 fotos):</strong> barret, sota (làmines/porus) i peu sencer amb la base.',
       takePhoto: 'Fer foto',
       pickGallery: 'Triar de la galeria',
+      addCamera: 'Afegir amb càmera',
+      addGallery: 'Afegir de galeria',
       changePhoto: 'Canviar foto',
+      clearPhotos: 'Esborrar fotos',
+      clearOnePhoto: 'Esborrar foto',
+      photoSlotLabels: ['Barret', 'Sota / Làmines', 'Peu i base', 'Entorn / Extra'],
+      angleHint1: '💡 Consell: afegeix una 2a foto per sota del barret (làmines o porus).',
+      angleHint2: '💡 Consell: afegeix una 3a foto mostrant el peu sencer i la base.',
+      angleHint3: '💡 Opcional: pots afegir 1 foto més de l\'entorn o un detall.',
+      angleHintMax: '✓ Màxim de 4 fotos assolit. A punt per identificar!',
       step2Title: '3 pistes ràpides (opcional)',
       step2Hint: 'Ajuden a afinar la probabilitat. Si dubtes, deixa-ho en "No ho sé".',
       q1Label: 'Què té sota el barret?',
@@ -99,15 +133,18 @@
       optPrado: 'Prat / Herba',
       optMadera: 'Fusta / Tronc',
       btnIdentify: 'Identificar bolet',
+      btnIdentifyMulti: (n) => `Identificar amb ${n} fotos`,
       resultsTitle: 'Possibles espècies',
       newScan: "🏠 Tornar a l'inici",
       backHome: "Tornar al menú d'inici",
       btnHomeShort: 'Inici',
       rankPrefix: 'Opció',
       certaintyLabel: 'Seguretat que és aquest bolet:',
-      yourPhotoHint: 'La teva foto (toca qualsevol foto de referència per comparar)',
+      consensusText: (match, total) => `✓ Coincideix en ${match} de ${total} fotos`,
+      yourPhotoHint: 'Les teves fotos (toca qualsevol foto de referència per comparar)',
+      yourPhotoHintSingle: 'La teva foto (toca qualsevol foto de referència per comparar)',
       lowConfTitle: 'Resultat poc fiable',
-      lowConfBody: (pct) => `La coincidència visual és baixa (${pct} %). Pot ser que la foto estigui borrosa, lluny, amb poca llum o que no sigui un bolet. Repeteix la foto més a prop i ben enfocada.`,
+      lowConfBody: (pct) => `La coincidència visual és baixa (${pct} %). Pot ser que les fotos estiguin borroses, lluny, amb poca llum o que no sigui un bolet. Prova d'afegir fotos més a prop i ben enfocades (barret i làmines/porus).`,
       toxicAlertTitle: 'Atenció! Risc de confusió tòxica',
       toxicAlertBody: 'Entre les espècies visualment més semblants hi apareix com a mínim un bolet tòxic o molt tòxic: ',
       toxicConfBody: 'A més, el candidat principal es pot confondre al bosc amb: ',
@@ -127,6 +164,7 @@
       confTitle: '⚠️ Compte, es pot confondre amb:',
       compareTitle: 'Comparació visual',
       yourPhoto: 'La teva foto',
+      yourPhotoNum: (idx, total) => (total > 1 ? `La teva foto ${idx + 1} de ${total}` : 'La teva foto'),
       loadMore: 'Mostrar més espècies',
       offlinePackTitle: 'Paquet complet de fotos sense cobertura',
       offlinePackState: (saved, total) => `${saved} / ${total} fotos guardades al mòbil. Prem amb Wi-Fi per descarregar les restants i consultar-les sense cobertura.`,
@@ -138,6 +176,7 @@
       stepModelInit: 'Preparant anàlisi al dispositiu...',
       stepModelReady: 'Motor local a punt',
       stepAnalyzing: 'Analitzant la foto en local...',
+      stepAnalyzingPhoto: (cur, tot) => `Analitzant foto ${cur} de ${tot} en local...`,
       stepDone: 'Llest',
       errAnalyze: 'Error en analitzar la foto: ',
       shownCount: (a, b) => `Mostrant ${a} de ${b} espècies`,
@@ -151,7 +190,8 @@
   let currentFilter = 'destacadas';
   let guideRendered = 0;
   let guideFiltered = [];
-  let userPhotoDataUrl = null;
+  let userPhotos = [];
+  let selectedCompareIdx = 0;
   let downloadingPack = false;
 
   const $ = (id) => document.getElementById(id);
@@ -253,8 +293,13 @@
       const k = el.getAttribute('data-i18n');
       if (typeof t[k] === 'string') el.textContent = t[k];
     });
+    document.querySelectorAll('[data-i18n-html]').forEach((el) => {
+      const k = el.getAttribute('data-i18n-html');
+      if (typeof t[k] === 'string') el.innerHTML = t[k];
+    });
 
     renderOfflineBadge();
+    renderPhotoSlots();
     updateAllSpeciesChip();
     actualizarEstadoOfflineFotos();
     if (lastResult) renderResults(lastResult);
@@ -313,27 +358,147 @@
     });
   }
 
-  async function handleFile(file) {
-    if (!file) return;
-    let dataUrl;
-    try {
-      dataUrl = await comprimirFoto(file);
-    } catch (_) {
-      dataUrl = await new Promise((resolve) => {
-        const reader = new FileReader();
-        reader.onload = (ev) => resolve(ev.target.result);
-        reader.readAsDataURL(file);
-      });
+  function cargarImagenDesdeDataUrl(dataUrl) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error('Image decode error'));
+      img.src = dataUrl;
+    });
+  }
+
+  function renderPhotoSlots() {
+    const t = I18N[lang];
+    const count = userPhotos.length;
+
+    const badge = $('photoCounterBadge');
+    if (badge) {
+      badge.textContent = `${count} / ${MAX_PHOTOS}`;
+      badge.classList.toggle('has-photos', count > 0);
     }
-    userPhotoDataUrl = dataUrl;
-    const img = $('previewImg');
-    img.onload = () => {
-      $('uploadButtons').classList.add('hidden');
-      $('previewWrap').classList.remove('hidden');
-      $('btnIdentificar').disabled = false;
-      $('resultsSection').classList.add('hidden');
-    };
-    img.src = userPhotoDataUrl;
+
+    const gridWrap = $('photoGridWrap');
+    const grid = $('photoGrid');
+    const hint = $('photoAngleHint');
+    const uploadBtns = $('uploadButtons');
+    const previewBar = $('previewBar');
+    const btnCamLbl = $('btnCameraLabel');
+    const btnGalLbl = $('btnGalleryLabel');
+    const btnClear = $('btnClearPhotos');
+    const btnId = $('btnIdentificar');
+
+    if (count === 0) {
+      gridWrap.classList.add('hidden');
+      grid.innerHTML = '';
+      uploadBtns.classList.remove('hidden', 'compact');
+      previewBar.classList.add('hidden');
+      btnCamLbl.textContent = t.takePhoto;
+      btnGalLbl.textContent = t.pickGallery;
+      btnId.disabled = true;
+      btnId.querySelector('[data-i18n="btnIdentify"]').textContent = t.btnIdentify;
+      return;
+    }
+
+    gridWrap.classList.remove('hidden');
+    grid.classList.toggle('single-photo', count === 1);
+    grid.innerHTML = userPhotos
+      .map((dataUrl, idx) => {
+        const slotLbl = (t.photoSlotLabels && t.photoSlotLabels[idx]) ? ` · ${t.photoSlotLabels[idx]}` : '';
+        return `
+          <div class="photo-slot">
+            <img src="${dataUrl}" alt="${escapeHtml(t.yourPhotoNum(idx, count))}">
+            <span class="photo-slot-badge">${idx + 1}${escapeHtml(slotLbl)}</span>
+            <button type="button" class="photo-remove-btn" data-remove-idx="${idx}" aria-label="Eliminar">✕</button>
+          </div>
+        `;
+      })
+      .join('');
+
+    if (count === 1) hint.textContent = t.angleHint1;
+    else if (count === 2) hint.textContent = t.angleHint2;
+    else if (count === 3) hint.textContent = t.angleHint3;
+    else hint.textContent = t.angleHintMax;
+
+    if (count < MAX_PHOTOS) {
+      uploadBtns.classList.remove('hidden');
+      uploadBtns.classList.add('compact');
+      btnCamLbl.textContent = t.addCamera;
+      btnGalLbl.textContent = t.addGallery;
+    } else {
+      uploadBtns.classList.add('hidden');
+    }
+
+    previewBar.classList.remove('hidden');
+    btnClear.textContent = count === 1 ? t.clearOnePhoto : t.clearPhotos;
+    btnId.disabled = false;
+    btnId.querySelector('[data-i18n="btnIdentify"]').textContent =
+      count > 1 ? t.btnIdentifyMulti(count) : t.btnIdentify;
+  }
+
+  async function handleFiles(fileList) {
+    if (!fileList || fileList.length === 0) return;
+    const remaining = MAX_PHOTOS - userPhotos.length;
+    if (remaining <= 0) return;
+
+    const files = Array.from(fileList).slice(0, remaining);
+    for (const file of files) {
+      let dataUrl;
+      try {
+        dataUrl = await comprimirFoto(file);
+      } catch (_) {
+        dataUrl = await new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onload = (ev) => resolve(ev.target.result);
+          reader.readAsDataURL(file);
+        });
+      }
+      userPhotos.push(dataUrl);
+    }
+
+    $('inputCamera').value = '';
+    $('inputGallery').value = '';
+    selectedCompareIdx = 0;
+
+    // Colapsar consejos automáticamente tras añadir foto para ganar espacio en móvil
+    const tips = $('photoTipsBox');
+    if (tips && userPhotos.length > 0) {
+      tips.open = false;
+    }
+
+    $('resultsSection').classList.add('hidden');
+    lastResult = null;
+    renderPhotoSlots();
+  }
+
+  function removePhotoAt(idx) {
+    if (idx < 0 || idx >= userPhotos.length) return;
+    userPhotos.splice(idx, 1);
+    if (selectedCompareIdx >= userPhotos.length) {
+      selectedCompareIdx = Math.max(0, userPhotos.length - 1);
+    }
+    $('resultsSection').classList.add('hidden');
+    $('lowConfidenceBox').classList.add('hidden');
+    $('toxicAlertBox').classList.add('hidden');
+    lastResult = null;
+    if (userPhotos.length === 0) {
+      const tips = $('photoTipsBox');
+      if (tips) tips.open = true;
+    }
+    renderPhotoSlots();
+  }
+
+  function clearAllPhotos() {
+    $('inputCamera').value = '';
+    $('inputGallery').value = '';
+    userPhotos = [];
+    selectedCompareIdx = 0;
+    lastResult = null;
+    $('resultsSection').classList.add('hidden');
+    $('lowConfidenceBox').classList.add('hidden');
+    $('toxicAlertBox').classList.add('hidden');
+    const tips = $('photoTipsBox');
+    if (tips) tips.open = true;
+    renderPhotoSlots();
   }
 
   function buildNamesHtml(seta) {
@@ -375,10 +540,26 @@
       .join(', ');
   }
 
+  function renderUserPhotosStrip() {
+    const strip = $('resultUserPhotos');
+    if (!strip) return;
+    const t = I18N[lang];
+    strip.innerHTML = userPhotos
+      .map(
+        (url, i) =>
+          `<img src="${url}" alt="${escapeHtml(t.yourPhotoNum(i, userPhotos.length))}" data-select-user-photo="${i}" class="${i === selectedCompareIdx ? 'selected-ref' : ''}">`
+      )
+      .join('');
+    const hintEl = $('resultPhotosHint');
+    if (hintEl) {
+      hintEl.textContent = userPhotos.length > 1 ? t.yourPhotoHint : t.yourPhotoHintSingle;
+    }
+  }
+
   function renderResults(res) {
     lastResult = res;
     const t = I18N[lang];
-    $('resultUserPhoto').src = userPhotoDataUrl || '';
+    renderUserPhotosStrip();
 
     if (res.bajaConfianza) {
       $('lowConfidenceText').textContent = t.lowConfBody(res.top1VisualPct);
@@ -402,6 +583,7 @@
       $('toxicAlertBox').classList.add('hidden');
     }
 
+    const totalFotos = res.fotosAnalizadas || userPhotos.length || 1;
     const list = $('resultsList');
     list.innerHTML = res.top3
       .map((item, idx) => {
@@ -411,6 +593,12 @@
         const imgHtml = s.img
           ? `<img class="ref-thumb" src="./data/fotos/${s.id}.webp" alt="${escapeHtml(s.sci)}" data-compare-id="${s.id}" data-compare-title="${escapeHtml(s.ca || s.es || s.sci)}">`
           : `<div class="ref-placeholder">🍄</div>`;
+
+        let consensusHtml = '';
+        if (totalFotos > 1 && typeof item.fotosCoinciden === 'number' && item.fotosCoinciden > 0) {
+          const isPartial = item.fotosCoinciden < totalFotos;
+          consensusHtml = `<div class="consensus-badge ${isPartial ? 'partial' : ''}">${escapeHtml(t.consensusText(item.fotosCoinciden, totalFotos))}</div>`;
+        }
 
         return `
           <article class="result-card ${idx === 0 ? 'rank-1' : ''}">
@@ -423,6 +611,7 @@
                 <span class="prob-text">${escapeHtml(t.certaintyLabel)}</span>
                 <span class="prob-range">${item.rango.low} % – ${item.rango.high} %</span>
               </div>
+              ${consensusHtml}
               <div class="prob-bar-bg"><div class="prob-bar-fill" style="width:${item.rango.mid}%"></div></div>
               <div class="result-main">
                 ${imgHtml}
@@ -458,8 +647,44 @@
     $('detailModal').classList.remove('hidden');
   }
 
+  function updateCompareUserPhoto(idx) {
+    if (!userPhotos.length) return;
+    selectedCompareIdx = Math.max(0, Math.min(idx, userPhotos.length - 1));
+    const t = I18N[lang];
+    $('compareUserImg').src = userPhotos[selectedCompareIdx] || '';
+    const cap = $('compareUserCaption');
+    if (cap) cap.textContent = t.yourPhotoNum(selectedCompareIdx, userPhotos.length);
+
+    const sel = $('comparePhotoSelector');
+    if (sel) {
+      sel.querySelectorAll('.compare-thumb-btn').forEach((btn) => {
+        btn.classList.toggle('active', Number(btn.dataset.compareUserIdx) === selectedCompareIdx);
+      });
+    }
+    renderUserPhotosStrip();
+  }
+
   function openCompare(id, title) {
-    $('compareUserImg').src = userPhotoDataUrl || '';
+    const sel = $('comparePhotoSelector');
+    if (sel) {
+      if (userPhotos.length > 1) {
+        sel.innerHTML = userPhotos
+          .map(
+            (url, i) => `
+              <button type="button" class="compare-thumb-btn ${i === selectedCompareIdx ? 'active' : ''}" data-compare-user-idx="${i}">
+                <img src="${url}" alt="Foto ${i + 1}">
+                <span class="compare-thumb-num">${i + 1}</span>
+              </button>
+            `
+          )
+          .join('');
+        sel.classList.remove('hidden');
+      } else {
+        sel.innerHTML = '';
+        sel.classList.add('hidden');
+      }
+    }
+    updateCompareUserPhoto(selectedCompareIdx);
     $('compareRefImg').src = `./data/fotos/${id}.webp`;
     $('compareRefTitle').textContent = title;
     $('compareModal').classList.remove('hidden');
@@ -605,19 +830,15 @@
 
     $('btnCamera').addEventListener('click', () => $('inputCamera').click());
     $('btnGallery').addEventListener('click', () => $('inputGallery').click());
-    $('inputCamera').addEventListener('change', (e) => handleFile(e.target.files[0]));
-    $('inputGallery').addEventListener('change', (e) => handleFile(e.target.files[0]));
+    $('inputCamera').addEventListener('change', (e) => handleFiles(e.target.files));
+    $('inputGallery').addEventListener('change', (e) => handleFiles(e.target.files));
+    $('btnClearPhotos').addEventListener('click', clearAllPhotos);
 
-    $('btnChangePhoto').addEventListener('click', () => {
-      $('inputCamera').value = '';
-      $('inputGallery').value = '';
-      userPhotoDataUrl = null;
-      $('previewWrap').classList.add('hidden');
-      $('uploadButtons').classList.remove('hidden');
-      $('btnIdentificar').disabled = true;
-      $('resultsSection').classList.add('hidden');
-      $('lowConfidenceBox').classList.add('hidden');
-      $('toxicAlertBox').classList.add('hidden');
+    $('photoGrid').addEventListener('click', (e) => {
+      const rm = e.target.closest('[data-remove-idx]');
+      if (rm) {
+        removePhotoAt(Number(rm.dataset.removeIdx));
+      }
     });
 
     function resetPills(containerId, key) {
@@ -635,11 +856,10 @@
       $('tabGuia').classList.remove('active');
       $('viewIdentificar').classList.add('active');
       $('viewGuia').classList.remove('active');
-      $('btnChangePhoto').click();
+      clearAllPhotos();
       resetPills('qHimeneo', 'himeneo');
       resetPills('qAnillo', 'anillo');
       resetPills('qHabitat', 'habitat');
-      lastResult = null;
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -651,6 +871,7 @@
     if (brandEl) brandEl.addEventListener('click', volverAlInicio);
 
     $('btnIdentificar').addEventListener('click', async () => {
+      if (userPhotos.length === 0) return;
       const btn = $('btnIdentificar');
       const wrap = $('modelProgressWrap');
       const bar = $('modelProgressBar');
@@ -661,9 +882,15 @@
       bar.style.width = '5%';
 
       try {
-        const res = await window.SetasMotor.identificar($('previewImg'), answers, (pct, key) => {
+        const imgEls = await Promise.all(userPhotos.map((u) => cargarImagenDesdeDataUrl(u)));
+        const res = await window.SetasMotor.identificar(imgEls, answers, (pct, key, meta) => {
           bar.style.width = `${pct}%`;
-          txt.textContent = I18N[lang][key] || '';
+          const entry = I18N[lang][key];
+          if (typeof entry === 'function' && meta) {
+            txt.textContent = entry(meta.current, meta.total);
+          } else {
+            txt.textContent = entry || '';
+          }
         });
         renderResults(res);
       } catch (err) {
@@ -671,7 +898,7 @@
         alert(I18N[lang].errAnalyze + err.message);
       } finally {
         wrap.classList.add('hidden');
-        btn.disabled = false;
+        btn.disabled = userPhotos.length === 0;
       }
     });
 
@@ -680,6 +907,17 @@
       if (chip) {
         const found = window.SetasMotor.findBySci(chip.dataset.sci);
         if (found) openDetail(found);
+        return;
+      }
+      const compareUserBtn = e.target.closest('[data-compare-user-idx]');
+      if (compareUserBtn) {
+        updateCompareUserPhoto(Number(compareUserBtn.dataset.compareUserIdx));
+        return;
+      }
+      const selectStripImg = e.target.closest('[data-select-user-photo]');
+      if (selectStripImg) {
+        selectedCompareIdx = Number(selectStripImg.dataset.selectUserPhoto);
+        renderUserPhotosStrip();
         return;
       }
       const thumb = e.target.closest('[data-compare-id]');

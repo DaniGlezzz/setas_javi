@@ -167,13 +167,16 @@ window.SetasMotor = (function () {
     return { mult, concordancias, contradicciones };
   }
 
-  function calcularRango(probPct, concordancias, contradicciones, respuestasDadas) {
+  function calcularRango(probPct, concordancias, contradicciones, respuestasDadas, fotosAnalizadas, fotosCoinciden) {
     let margen = 6;
     if (probPct >= 82 && contradicciones === 0) margen = 4;
     else if (probPct < 25) margen = 5;
     if (respuestasDadas === 0) margen += 2;
     if (contradicciones > 0) margen += 3;
     if (concordancias >= 2) margen = Math.max(3, margen - 1);
+    if (fotosAnalizadas > 1 && fotosCoinciden >= 2) {
+      margen = Math.max(3, margen - 1);
+    }
 
     const low = Math.max(1, Math.round(probPct - margen));
     const high = Math.min(99, Math.round(probPct + margen));
@@ -184,11 +187,7 @@ window.SetasMotor = (function () {
     };
   }
 
-  async function identificar(imgEl, answers, onProgress) {
-    await cargarDatos();
-    const sess = await cargarModelo(onProgress);
-
-    onProgress && onProgress(90, 'stepAnalyzing');
+  async function inferirUnaImagen(sess, imgEl) {
     const tensor = preprocesarImagen(imgEl);
     let logits;
     let outMap = null;
@@ -209,22 +208,74 @@ window.SetasMotor = (function () {
     }
 
     const probs = softmax(logits);
-
-    // Agregar probabilidades por especie unica (suma subespecies del model)
-    const aggById = new Map();
+    const byId = new Map();
     for (let i = 0; i < probs.length; i++) {
       const seta = byModelIndex.get(i);
       if (!seta) continue;
-      const prev = aggById.get(seta.id);
+      const prev = byId.get(seta.id);
       if (prev) {
-        prev.pVis += probs[i];
+        prev.p += probs[i];
       } else {
-        aggById.set(seta.id, { seta, pVis: probs[i] });
+        byId.set(seta.id, { seta, p: probs[i] });
       }
     }
-    const top25 = Array.from(aggById.values())
+
+    const sorted = Array.from(byId.values()).sort((a, b) => b.p - a.p);
+    const top1 = sorted.length > 0 ? sorted[0].p : 0;
+    const top5Ids = new Set(
+      sorted.slice(0, 5).filter((x) => x.p >= 0.03).map((x) => x.seta.id)
+    );
+
+    return { byId, top1, top5Ids };
+  }
+
+  async function identificar(imgOrImgs, answers, onProgress) {
+    const imgs = Array.isArray(imgOrImgs)
+      ? imgOrImgs.filter(Boolean)
+      : (imgOrImgs ? [imgOrImgs] : []);
+    if (imgs.length === 0) {
+      throw new Error('No hay ninguna foto para analizar.');
+    }
+
+    await cargarDatos();
+    const sess = await cargarModelo(onProgress);
+
+    const perPhoto = [];
+    for (let idx = 0; idx < imgs.length; idx++) {
+      const pct = 84 + Math.round(((idx + 0.3) / imgs.length) * 14);
+      if (imgs.length > 1) {
+        onProgress && onProgress(pct, 'stepAnalyzingPhoto', { current: idx + 1, total: imgs.length });
+      } else {
+        onProgress && onProgress(90, 'stepAnalyzing');
+      }
+      const resFoto = await inferirUnaImagen(sess, imgs[idx]);
+      perPhoto.push(resFoto);
+    }
+
+    // Fusion ponderada por nitidez/confianza de cada foto
+    const weights = perPhoto.map((r) => 0.35 + 0.65 * Math.sqrt(Math.max(0, Math.min(1, r.top1))));
+    const totalWeight = weights.reduce((a, b) => a + b, 0) || 1;
+
+    const aggById = new Map();
+    for (let k = 0; k < perPhoto.length; k++) {
+      const w = weights[k] / totalWeight;
+      const r = perPhoto[k];
+      for (const [id, entry] of r.byId.entries()) {
+        let acc = aggById.get(id);
+        if (!acc) {
+          acc = { seta: entry.seta, pVis: 0, fotosCoinciden: 0 };
+          aggById.set(id, acc);
+        }
+        acc.pVis += entry.p * w;
+        if (r.top5Ids.has(id)) {
+          acc.fotosCoinciden += 1;
+        }
+      }
+    }
+
+    const topPool = Array.from(aggById.values())
       .sort((a, b) => b.pVis - a.pVis)
-      .slice(0, 25);
+      .slice(0, 40);
 
     const respuestasDadas = ['himeneo', 'anillo', 'habitat'].filter(
       (k) => answers[k] && answers[k] !== 'desconocido'
@@ -234,28 +285,42 @@ window.SetasMotor = (function () {
     let sumaAjustada = 0;
     const candidatas = [];
 
-    for (const entry of top25) {
-      const { seta, pVis } = entry;
+    for (const entry of topPool) {
+      const { seta, pVis, fotosCoinciden } = entry;
       masaVisualTop += pVis;
       const adj = factorPreguntas(seta, answers);
-      const rawScore = pVis * adj.mult;
+      const consensusMult = imgs.length > 1 && fotosCoinciden > 1
+        ? 1 + 0.10 * (fotosCoinciden - 1)
+        : 1.0;
+      const rawScore = pVis * adj.mult * consensusMult;
       sumaAjustada += rawScore;
-      candidatas.push({ seta, pVis, rawScore, ...adj });
+      candidatas.push({ seta, pVis, fotosCoinciden, rawScore, ...adj });
     }
 
     candidatas.sort((a, b) => b.rawScore - a.rawScore);
 
-    const top1RawVis = top25.length > 0 ? top25[0].pVis : 0;
-    const bajaConfianza = top1RawVis < 0.35 || masaVisualTop < 0.30;
+    const top1RawVis = topPool.length > 0 ? topPool[0].pVis : 0;
+    const maxSingleTop1 = Math.max(...perPhoto.map((r) => r.top1));
+    const bajaConfianza =
+      (imgs.length === 1 ? top1RawVis < 0.35 : (top1RawVis < 0.30 && maxSingleTop1 < 0.42)) ||
+      masaVisualTop < 0.30;
     const masaEscala = Math.min(0.98, Math.max(0.05, masaVisualTop));
 
     const top5 = candidatas.slice(0, 5).map((c) => {
       const pFinal = sumaAjustada > 0 ? (c.rawScore / sumaAjustada) * masaEscala : c.pVis;
       const pct = Math.max(1, Math.min(98, pFinal * 100));
-      const rango = calcularRango(pct, c.concordancias, c.contradicciones, respuestasDadas);
+      const rango = calcularRango(
+        pct,
+        c.concordancias,
+        c.contradicciones,
+        respuestasDadas,
+        imgs.length,
+        c.fotosCoinciden
+      );
       return {
         seta: c.seta,
         visualPct: Math.round(c.pVis * 100),
+        fotosCoinciden: c.fotosCoinciden,
         rango,
       };
     });
@@ -284,6 +349,7 @@ window.SetasMotor = (function () {
       confusionesToxicas,
       bajaConfianza,
       top1VisualPct: Math.round(top1RawVis * 100),
+      fotosAnalizadas: imgs.length,
     };
   }
 

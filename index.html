@@ -40,26 +40,46 @@
       <div class="card step-card">
         <div class="step-title">
           <span class="step-num">1</span>
-          <h2 data-i18n="step1Title">Foto de la seta</h2>
+          <div class="step-title-body">
+            <div class="step-title-row">
+              <h2 data-i18n="step1Title">Fotos de la seta</h2>
+              <span id="photoCounterBadge" class="photo-count-badge">0 / 4</span>
+            </div>
+            <p class="hint" data-i18n="step1Hint">Añade entre 1 y 4 fotos desde distintos ángulos para mejorar la precisión.</p>
+          </div>
         </div>
 
+        <details id="photoTipsBox" class="photo-tips" open>
+          <summary class="photo-tips-summary">
+            <span>📸 <strong data-i18n="photoTipsTitle">Cómo hacer buenas fotos</strong></span>
+            <span class="photo-tips-toggle" aria-hidden="true">▾</span>
+          </summary>
+          <ul class="photo-tips-list">
+            <li data-i18n-html="photoTip1"><strong>Centra la seta y acércate:</strong> el análisis recorta en cuadrado.</li>
+            <li data-i18n-html="photoTip2"><strong>Luz natural sin flash:</strong> evita sombras duras o contraluz.</li>
+            <li data-i18n-html="photoTip3"><strong>Usa varios ángulos (2–4 fotos):</strong> sombrero, debajo (láminas/poros) y pie entero con su base.</li>
+          </ul>
+        </details>
+
         <input id="inputCamera" type="file" accept="image/*" capture="environment" hidden>
-        <input id="inputGallery" type="file" accept="image/*" hidden>
+        <input id="inputGallery" type="file" accept="image/*" multiple hidden>
+
+        <div id="photoGridWrap" class="photo-grid-wrap hidden">
+          <div id="photoGrid" class="photo-grid"></div>
+          <div id="photoAngleHint" class="angle-suggest"></div>
+        </div>
 
         <div id="uploadButtons" class="photo-actions">
           <button id="btnCamera" class="btn btn-primary btn-big" type="button">
-            📷 <span data-i18n="takePhoto">Hacer foto</span>
+            📷 <span id="btnCameraLabel" data-i18n="takePhoto">Hacer foto</span>
           </button>
           <button id="btnGallery" class="btn btn-secondary btn-big" type="button">
-            🖼️ <span data-i18n="pickGallery">Elegir de galería</span>
+            🖼️ <span id="btnGalleryLabel" data-i18n="pickGallery">Elegir de galería</span>
           </button>
         </div>
 
-        <div id="previewWrap" class="preview-wrap hidden">
-          <img id="previewImg" alt="Foto seleccionada">
-          <div class="preview-bar">
-            <button id="btnChangePhoto" class="btn btn-outline btn-sm" type="button" data-i18n="changePhoto">Cambiar foto</button>
-          </div>
+        <div id="previewBar" class="preview-bar hidden">
+          <button id="btnClearPhotos" class="btn btn-outline btn-sm" type="button" data-i18n="clearPhotos">Borrar fotos</button>
         </div>
       </div>
 
@@ -123,8 +143,8 @@
         </div>
 
         <div class="user-photo-ref">
-          <img id="resultUserPhoto" alt="Tu foto">
-          <span data-i18n="yourPhotoHint">Tu foto (toca cualquier foto de referencia para comparar)</span>
+          <div id="resultUserPhotos" class="user-photos-strip"></div>
+          <span id="resultPhotosHint" data-i18n="yourPhotoHint">Tus fotos (toca cualquier foto de referencia para comparar)</span>
         </div>
 
         <div id="lowConfidenceBox" class="low-conf-alert hidden">
@@ -220,10 +240,11 @@
     <div class="modal-content compare-content">
       <button id="compareClose" class="modal-close" type="button" aria-label="Cerrar">✕</button>
       <h3 data-i18n="compareTitle">Comparación visual</h3>
+      <div id="comparePhotoSelector" class="compare-selector hidden"></div>
       <div class="compare-grid">
         <figure>
           <img id="compareUserImg" alt="Tu foto">
-          <figcaption data-i18n="yourPhoto">Tu foto</figcaption>
+          <figcaption id="compareUserCaption" data-i18n="yourPhoto">Tu foto</figcaption>
         </figure>
         <figure>
           <img id="compareRefImg" alt="Referencia">
