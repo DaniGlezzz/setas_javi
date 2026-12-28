@@ -23,6 +23,11 @@
       changePhoto: 'Cambiar foto',
       clearPhotos: 'Borrar fotos',
       clearOnePhoto: 'Borrar foto',
+      btnCrop: '✂️ Encuadrar',
+      cropTitle: 'Encuadrar la seta',
+      cropHint: 'Arrastra la imagen y ajusta el zoom para centrar la seta dentro del cuadrado.',
+      cropReset: 'Restablecer',
+      cropApply: '✓ Aplicar encuadre',
       photoSlotLabels: ['Sombrero', 'Debajo / Láminas', 'Pie y base', 'Entorno / Extra'],
       angleHint1: '💡 Consejo: añade una 2.ª foto por debajo del sombrero (láminas o poros).',
       angleHint2: '💡 Consejo: añade una 3.ª foto mostrando el pie completo y su base.',
@@ -42,19 +47,17 @@
       monthFull: ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'],
       ecoSeasonTitle: '📅 Época del año',
       ecoZoneTitle: '📍 Distribución real en España (GBIF)',
-      mapLegendFreq: (n) => `Frecuente (${n})`,
-      mapLegendOcc: (n) => `Ocasional (${n})`,
-      mapNoGbif: 'Sin citas registradas en GBIF España',
-      mapGbifFootnote: (n) => `Datos GBIF España (${n} citas)`,
-      mapTapHint: 'Toca una provincia para ver su presencia',
-      provFreq: 'Presencia frecuente',
-      provOcc: 'Presencia ocasional',
-      provNone: 'Sin citas registradas',
+      mapLegendFreq: 'Frecuente',
+      mapLegendOcc: 'Ocasional',
+      mapNoGbif: 'Sin citas registradas',
+      mapSourceFootnote: 'Ubicación y meses detectados: GBIF (Infraestructura Mundial de Información en Biodiversidad — España).',
+      mapTapHint: 'Toca una provincia para ver su nombre',
       allYear: 'Todo el año',
+      zoneSearchPlaceholder: 'Buscar provincia o zona...',
       fAllZona: 'Zona / Provincia: todas',
       fGroupZonas: 'Zonas ibéricas',
       fGroupProvs: 'Por provincia (España)',
-      fAllMes: 'Época: cualquiera',
+      fAllMes: 'Estación: cualquiera',
       fMesNow: '📅 En temporada ahora',
       fSeasonSpring: '🌱 Primavera (Mar–May)',
       fSeasonSummer: '☀️ Verano (Jun–Ago)',
@@ -162,6 +165,11 @@
       changePhoto: 'Canviar foto',
       clearPhotos: 'Esborrar fotos',
       clearOnePhoto: 'Esborrar foto',
+      btnCrop: '✂️ Enquadrar',
+      cropTitle: 'Enquadrar el bolet',
+      cropHint: 'Arrossega la imatge i ajusta el zoom per centrar el bolet dins del quadrat.',
+      cropReset: 'Restablir',
+      cropApply: '✓ Aplicar enquadrament',
       photoSlotLabels: ['Barret', 'Sota / Làmines', 'Peu i base', 'Entorn / Extra'],
       angleHint1: '💡 Consell: afegeix una 2a foto per sota del barret (làmines o porus).',
       angleHint2: '💡 Consell: afegeix una 3a foto mostrant el peu sencer i la base.',
@@ -181,19 +189,17 @@
       monthFull: ['Gener', 'Febrer', 'Març', 'Abril', 'Maig', 'Juny', 'Juliol', 'Agost', 'Setembre', 'Octubre', 'Novembre', 'Desembre'],
       ecoSeasonTitle: "📅 Època de l'any",
       ecoZoneTitle: '📍 Distribució real a Espanya (GBIF)',
-      mapLegendFreq: (n) => `Freqüent (${n})`,
-      mapLegendOcc: (n) => `Ocasional (${n})`,
-      mapNoGbif: 'Sense cites registrades a GBIF Espanya',
-      mapGbifFootnote: (n) => `Dades GBIF Espanya (${n} cites)`,
-      mapTapHint: 'Toca una província per veure la presència',
-      provFreq: 'Presència freqüent',
-      provOcc: 'Presència ocasional',
-      provNone: 'Sense cites registrades',
+      mapLegendFreq: 'Freqüent',
+      mapLegendOcc: 'Ocasional',
+      mapNoGbif: 'Sense cites registrades',
+      mapSourceFootnote: "Ubicació i mesos detectats: GBIF (Infraestructura Mundial d'Informació en Biodiversitat — Espanya).",
+      mapTapHint: "Toca una província per veure'n el nom",
       allYear: "Tot l'any",
+      zoneSearchPlaceholder: 'Cercar província o zona...',
       fAllZona: 'Zona / Província: totes',
       fGroupZonas: 'Zones ibèriques',
       fGroupProvs: 'Per província (Espanya)',
-      fAllMes: 'Època: qualsevol',
+      fAllMes: 'Estació: qualsevol',
       fMesNow: '📅 En temporada ara',
       fSeasonSpring: '🌱 Primavera (Mar–Mai)',
       fSeasonSummer: '☀️ Estiu (Jun–Ago)',
@@ -397,49 +403,53 @@
     return zs.includes(fZona);
   }
 
+  function matchesZoneText(seta, zQuery) {
+    if (!zQuery) return true;
+    const zoneKeys = ['pirineo', 'cantabrico', 'mediterraneo', 'sistemas', 'sur'];
+    const matchedZones = zoneKeys.filter(
+      (zk) => normText(I18N.es.zones[zk]).includes(zQuery) || normText(I18N.ca.zones[zk]).includes(zQuery)
+    );
+    const matchedProvCodes = [];
+    if (provincesMapData && Array.isArray(provincesMapData.provinces)) {
+      for (const p of provincesMapData.provinces) {
+        if (normText(p.es).includes(zQuery) || normText(p.ca).includes(zQuery)) {
+          matchedProvCodes.push(p.c);
+        }
+      }
+    }
+    if (!matchedZones.length && !matchedProvCodes.length) return false;
+    for (const cod of matchedProvCodes) {
+      if (matchesZoneFilter(seta, 'p:' + cod)) return true;
+    }
+    for (const zk of matchedZones) {
+      if (matchesZoneFilter(seta, 'z:' + zk)) return true;
+    }
+    return false;
+  }
+
+  function matchesAnyLocation(seta, fZona, zQuery) {
+    if (fZona) return matchesZoneFilter(seta, fZona);
+    if (zQuery) return matchesZoneText(seta, zQuery);
+    return true;
+  }
+
   function populateGuideFiltersWithCounts() {
     const t = I18N[lang];
     const all = window.SetasMotor.getSpecies();
     const q = normText($('searchInput').value.trim());
-    const fHim = $('filterHimeneo') ? $('filterHimeneo').value : '';
     const fHab = $('filterHabitat') ? $('filterHabitat').value : '';
     const fZona = $('filterZona') ? $('filterZona').value : '';
+    const zQuery = $('filterZonaSearch') ? normText($('filterZonaSearch').value.trim()) : '';
     const fMes = $('filterMes') ? $('filterMes').value : '';
 
     // Base filtrada por chip y texto de busqueda
     const baseList = all.filter((s) => matchesChipAndQuery(s, currentFilter, q, true));
 
-    // 1. Himenio (respetando habitat, zona y mes)
-    const himEl = $('filterHimeneo');
-    if (himEl) {
-      const pool = baseList.filter(
-        (s) =>
-          (!fHab || (Array.isArray(s.hb) && s.hb.includes(fHab))) &&
-          matchesZoneFilter(s, fZona) &&
-          matchesMonthFilter(s, fMes)
-      );
-      const himOpts = [
-        ['', t.fAllHim, pool.length],
-        ['laminas', t.optLaminas, pool.filter((s) => s.h === 'laminas').length],
-        ['poros', t.optPoros, pool.filter((s) => s.h === 'poros').length],
-        ['pliegues', t.optPliegues, pool.filter((s) => s.h === 'pliegues').length],
-        ['puas', t.optPuas, pool.filter((s) => s.h === 'puas').length],
-        ['otro', t.optOtro, pool.filter((s) => s.h === 'otro').length],
-      ];
-      himEl.innerHTML = himOpts
-        .map(([val, lbl, cnt]) => `<option value="${val}">${escapeHtml(lbl)} (${fmtNum(cnt)})</option>`)
-        .join('');
-      himEl.value = fHim;
-    }
-
-    // 2. Habitat (respetando himenio, zona y mes)
+    // 1. Habitat (respetando zona/provincia y estacion)
     const habEl = $('filterHabitat');
     if (habEl) {
       const pool = baseList.filter(
-        (s) =>
-          (!fHim || s.h === fHim) &&
-          matchesZoneFilter(s, fZona) &&
-          matchesMonthFilter(s, fMes)
+        (s) => matchesAnyLocation(s, fZona, zQuery) && matchesMonthFilter(s, fMes)
       );
       const habOpts = [
         ['', t.fAllHab, pool.length],
@@ -454,69 +464,75 @@
       habEl.value = fHab;
     }
 
-    // 3. Zona / Provincia (respetando himenio, habitat y mes)
+    // 2. Zona / Provincia (respetando habitat y estacion, y acotado si hay texto en filterZonaSearch)
     const zonaEl = $('filterZona');
     if (zonaEl) {
       const pool = baseList.filter(
         (s) =>
-          (!fHim || s.h === fHim) &&
           (!fHab || (Array.isArray(s.hb) && s.hb.includes(fHab))) &&
           matchesMonthFilter(s, fMes)
       );
-      const zoneKeys = ['pirineo', 'cantabrico', 'mediterraneo', 'sistemas', 'sur'];
-      const zGroupHtml = zoneKeys
-        .map((zk) => {
-          const cnt = pool.filter((s) => matchesZoneFilter(s, 'z:' + zk)).length;
-          return `<option value="z:${zk}">${escapeHtml(t.zones[zk])} (${fmtNum(cnt)})</option>`;
-        })
-        .join('');
+      const zoneKeys = ['pirineo', 'cantabrico', 'mediterraneo', 'sistemas', 'sur'].filter(
+        (zk) =>
+          !zQuery ||
+          normText(I18N.es.zones[zk]).includes(zQuery) ||
+          normText(I18N.ca.zones[zk]).includes(zQuery)
+      );
+      const zGroupHtml = zoneKeys.length
+        ? `<optgroup label="${escapeHtml(t.fGroupZonas)}">${zoneKeys
+            .map((zk) => {
+              const cnt = pool.filter((s) => matchesZoneFilter(s, 'z:' + zk)).length;
+              return `<option value="z:${zk}">${escapeHtml(t.zones[zk])} (${fmtNum(cnt)})</option>`;
+            })
+            .join('')}</optgroup>`
+        : '';
 
       let pGroupHtml = '';
       if (provincesMapData && Array.isArray(provincesMapData.provinces)) {
         const sortedProvs = provincesMapData.provinces
+          .filter((p) => !zQuery || normText(p.es).includes(zQuery) || normText(p.ca).includes(zQuery))
           .slice()
           .sort((a, b) => (lang === 'ca' ? a.ca : a.es).localeCompare(lang === 'ca' ? b.ca : b.es, lang));
-        pGroupHtml = `
-          <optgroup label="${escapeHtml(t.fGroupProvs)}">
-            ${sortedProvs
-              .map((p) => {
-                const pname = lang === 'ca' ? p.ca : p.es;
-                const cnt = pool.filter((s) => matchesZoneFilter(s, 'p:' + p.c)).length;
-                return `<option value="p:${p.c}">${escapeHtml(pname)} (${fmtNum(cnt)})</option>`;
-              })
-              .join('')}
-          </optgroup>
-        `;
+        if (sortedProvs.length) {
+          pGroupHtml = `
+            <optgroup label="${escapeHtml(t.fGroupProvs)}">
+              ${sortedProvs
+                .map((p) => {
+                  const pname = lang === 'ca' ? p.ca : p.es;
+                  const cnt = pool.filter((s) => matchesZoneFilter(s, 'p:' + p.c)).length;
+                  return `<option value="p:${p.c}">${escapeHtml(pname)} (${fmtNum(cnt)})</option>`;
+                })
+                .join('')}
+            </optgroup>
+          `;
+        }
       }
 
+      const poolCount = zQuery ? pool.filter((s) => matchesZoneText(s, zQuery)).length : pool.length;
       zonaEl.innerHTML = `
-        <option value="">${escapeHtml(t.fAllZona)} (${fmtNum(pool.length)})</option>
-        <optgroup label="${escapeHtml(t.fGroupZonas)}">${zGroupHtml}</optgroup>
+        <option value="">${escapeHtml(t.fAllZona)} (${fmtNum(poolCount)})</option>
+        ${zGroupHtml}
         ${pGroupHtml}
       `;
       zonaEl.value = fZona;
     }
 
-    // 4. Epoca / Meses (respetando himenio, habitat y zona)
+    // 3. Estaciones del año (sin meses individuales)
     const mesEl = $('filterMes');
     if (mesEl) {
       const pool = baseList.filter(
         (s) =>
-          (!fHim || s.h === fHim) &&
           (!fHab || (Array.isArray(s.hb) && s.hb.includes(fHab))) &&
-          matchesZoneFilter(s, fZona)
+          matchesAnyLocation(s, fZona, zQuery)
       );
       const mesItems = [
         ['', t.fAllMes],
-        ['ahora', `${t.fMesNow} · ${t.monthShort[CURRENT_MONTH - 1]}`],
+        ['ahora', t.fMesNow],
         ['primavera', t.fSeasonSpring],
         ['verano', t.fSeasonSummer],
         ['otono', t.fSeasonAutumn],
         ['invierno', t.fSeasonWinter],
       ];
-      for (let m = 1; m <= 12; m++) {
-        mesItems.push([String(m), t.monthFull[m - 1]]);
-      }
       mesEl.innerHTML = mesItems
         .map(([val, lbl]) => {
           const cnt = val ? pool.filter((s) => matchesMonthFilter(s, val)).length : pool.length;
@@ -568,9 +584,8 @@
         if (pfSet.has(p.c)) level = 'freq';
         else if (poSet.has(p.c)) level = 'occ';
         const pname = lang === 'ca' ? p.ca : p.es;
-        const statusTxt = level === 'freq' ? t.provFreq : (level === 'occ' ? t.provOcc : t.provNone);
         const cls = level === 'none' ? 'iberia-prov' : `iberia-prov ${level}`;
-        return `<path class="${cls}" d="${p.d}" data-prov-name="${escapeHtml(pname)}" data-prov-level="${level}"><title>${escapeHtml(pname)} — ${escapeHtml(statusTxt)}</title></path>`;
+        return `<path class="${cls}" d="${p.d}" data-prov-name="${escapeHtml(pname)}"><title>${escapeHtml(pname)}</title></path>`;
       })
       .join('');
 
@@ -581,10 +596,10 @@
     if (hasReal) {
       const items = [];
       if (pfSet.size > 0) {
-        items.push(`<span class="iberia-legend-item"><span class="iberia-legend-dot"></span>${escapeHtml(t.mapLegendFreq(pfSet.size))}</span>`);
+        items.push(`<span class="iberia-legend-item"><span class="iberia-legend-dot"></span>${escapeHtml(t.mapLegendFreq)}</span>`);
       }
       if (poSet.size > 0) {
-        items.push(`<span class="iberia-legend-item"><span class="iberia-legend-dot occ"></span>${escapeHtml(t.mapLegendOcc(poSet.size))}</span>`);
+        items.push(`<span class="iberia-legend-item"><span class="iberia-legend-dot occ"></span>${escapeHtml(t.mapLegendOcc)}</span>`);
       }
       legendHtml = items.join('');
     } else {
@@ -632,19 +647,12 @@
 
     let zonesHtml = '';
     if (hasZones) {
-      const footnoteParts = [];
-      if (seta.gb && seta.gb > 0) {
-        footnoteParts.push(t.mapGbifFootnote(fmtNum(seta.gb)));
-      }
-      if (Array.isArray(seta.z) && seta.z.length > 0) {
-        footnoteParts.push(seta.z.map((zk) => t.zones[zk] || zk).join(' · '));
-      }
       zonesHtml = `
         <div>
           <div class="eco-row-head"><span>${escapeHtml(t.ecoZoneTitle)}</span></div>
           <div class="eco-geo-wrap">
             ${buildIberiaMapHtml(seta)}
-            <p class="eco-zone-footnote">${escapeHtml(footnoteParts.join(' — '))}</p>
+            <p class="eco-zone-footnote">${escapeHtml(t.mapSourceFootnote)}</p>
           </div>
         </div>
       `;
@@ -660,6 +668,7 @@
     $('btnLangCa').classList.toggle('active', lang === 'ca');
     $('safetyStrip').textContent = t.safetyStrip;
     $('searchInput').placeholder = t.searchPlaceholder;
+    if ($('filterZonaSearch')) $('filterZonaSearch').placeholder = t.zoneSearchPlaceholder;
 
     document.querySelectorAll('[data-i18n]').forEach((el) => {
       const k = el.getAttribute('data-i18n');
@@ -773,12 +782,13 @@
     gridWrap.classList.remove('hidden');
     grid.classList.toggle('single-photo', count === 1);
     grid.innerHTML = userPhotos
-      .map((dataUrl, idx) => {
+      .map((item, idx) => {
         const slotLbl = (t.photoSlotLabels && t.photoSlotLabels[idx]) ? ` · ${t.photoSlotLabels[idx]}` : '';
         return `
           <div class="photo-slot">
-            <img src="${dataUrl}" alt="${escapeHtml(t.yourPhotoNum(idx, count))}">
+            <img src="${item.cropped}" data-crop-idx="${idx}" alt="${escapeHtml(t.yourPhotoNum(idx, count))}">
             <span class="photo-slot-badge">${idx + 1}${escapeHtml(slotLbl)}</span>
+            <button type="button" class="photo-crop-btn" data-crop-idx="${idx}">${escapeHtml(t.btnCrop)}</button>
             <button type="button" class="photo-remove-btn" data-remove-idx="${idx}" aria-label="Eliminar">✕</button>
           </div>
         `;
@@ -823,7 +833,7 @@
           reader.readAsDataURL(file);
         });
       }
-      userPhotos.push(dataUrl);
+      userPhotos.push({ orig: dataUrl, cropped: dataUrl });
     }
 
     $('inputCamera').value = '';
@@ -913,14 +923,106 @@
       .join(', ');
   }
 
+  let cropState = null;
+  const CROP_VIEW = 320;
+
+  function clampCropOffsets() {
+    if (!cropState || !cropState.img) return;
+    const iw = cropState.img.naturalWidth || cropState.img.width;
+    const ih = cropState.img.naturalHeight || cropState.img.height;
+    const baseScale = Math.max(CROP_VIEW / iw, CROP_VIEW / ih);
+    const dispW = iw * baseScale * cropState.zoom;
+    const dispH = ih * baseScale * cropState.zoom;
+    const maxX = Math.max(0, (dispW - CROP_VIEW) / 2);
+    const maxY = Math.max(0, (dispH - CROP_VIEW) / 2);
+    cropState.offsetX = Math.max(-maxX, Math.min(maxX, cropState.offsetX));
+    cropState.offsetY = Math.max(-maxY, Math.min(maxY, cropState.offsetY));
+  }
+
+  function drawCropPreview() {
+    if (!cropState || !cropState.img) return;
+    clampCropOffsets();
+    const canvas = $('cropCanvas');
+    const ctx = canvas.getContext('2d');
+    const iw = cropState.img.naturalWidth || cropState.img.width;
+    const ih = cropState.img.naturalHeight || cropState.img.height;
+    const baseScale = Math.max(CROP_VIEW / iw, CROP_VIEW / ih);
+    const scale = baseScale * cropState.zoom;
+    const dispW = iw * scale;
+    const dispH = ih * scale;
+    const dx = (CROP_VIEW - dispW) / 2 + cropState.offsetX;
+    const dy = (CROP_VIEW - dispH) / 2 + cropState.offsetY;
+
+    ctx.clearRect(0, 0, CROP_VIEW, CROP_VIEW);
+    ctx.fillStyle = '#151c17';
+    ctx.fillRect(0, 0, CROP_VIEW, CROP_VIEW);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(cropState.img, dx, dy, dispW, dispH);
+  }
+
+  async function openCropModal(idx) {
+    if (idx < 0 || idx >= userPhotos.length) return;
+    try {
+      const img = await cargarImagenDesdeDataUrl(userPhotos[idx].orig);
+      cropState = {
+        idx,
+        img,
+        zoom: 1,
+        offsetX: 0,
+        offsetY: 0,
+        dragging: false,
+        startX: 0,
+        startY: 0,
+        origOffX: 0,
+        origOffY: 0,
+      };
+      $('cropZoomRange').value = '1';
+      $('cropModal').classList.remove('hidden');
+      drawCropPreview();
+    } catch (err) {
+      console.error('Crop error:', err);
+    }
+  }
+
+  function applyManualCrop() {
+    if (!cropState || !cropState.img) return;
+    clampCropOffsets();
+    const OUT = 960;
+    const ratio = OUT / CROP_VIEW;
+    const iw = cropState.img.naturalWidth || cropState.img.width;
+    const ih = cropState.img.naturalHeight || cropState.img.height;
+    const baseScale = Math.max(CROP_VIEW / iw, CROP_VIEW / ih);
+    const scale = baseScale * cropState.zoom * ratio;
+    const dispW = iw * scale;
+    const dispH = ih * scale;
+    const dx = (OUT - dispW) / 2 + cropState.offsetX * ratio;
+    const dy = (OUT - dispH) / 2 + cropState.offsetY * ratio;
+
+    const outCanvas = document.createElement('canvas');
+    outCanvas.width = OUT;
+    outCanvas.height = OUT;
+    const ctx = outCanvas.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(cropState.img, dx, dy, dispW, dispH);
+
+    userPhotos[cropState.idx].cropped = outCanvas.toDataURL('image/jpeg', 0.9);
+    $('cropModal').classList.add('hidden');
+    cropState = null;
+    $('resultsSection').classList.add('hidden');
+    lastResult = null;
+    renderPhotoSlots();
+  }
+
   function renderUserPhotosStrip() {
     const strip = $('resultUserPhotos');
     if (!strip) return;
     const t = I18N[lang];
     strip.innerHTML = userPhotos
       .map(
-        (url, i) =>
-          `<img src="${url}" alt="${escapeHtml(t.yourPhotoNum(i, userPhotos.length))}" data-select-user-photo="${i}" class="${i === selectedCompareIdx ? 'selected-ref' : ''}">`
+        (item, i) =>
+          `<img src="${item.cropped}" alt="${escapeHtml(t.yourPhotoNum(i, userPhotos.length))}" data-select-user-photo="${i}" class="${i === selectedCompareIdx ? 'selected-ref' : ''}">`
       )
       .join('');
     const hintEl = $('resultPhotosHint');
@@ -1048,7 +1150,7 @@
     if (!userPhotos.length) return;
     selectedCompareIdx = Math.max(0, Math.min(idx, userPhotos.length - 1));
     const t = I18N[lang];
-    $('compareUserImg').src = userPhotos[selectedCompareIdx] || '';
+    $('compareUserImg').src = (userPhotos[selectedCompareIdx] && userPhotos[selectedCompareIdx].cropped) || '';
     const cap = $('compareUserCaption');
     if (cap) cap.textContent = t.yourPhotoNum(selectedCompareIdx, userPhotos.length);
 
@@ -1067,9 +1169,9 @@
       if (userPhotos.length > 1) {
         sel.innerHTML = userPhotos
           .map(
-            (url, i) => `
+            (item, i) => `
               <button type="button" class="compare-thumb-btn ${i === selectedCompareIdx ? 'active' : ''}" data-compare-user-idx="${i}">
-                <img src="${url}" alt="Foto ${i + 1}">
+                <img src="${item.cropped}" alt="Foto ${i + 1}">
                 <span class="compare-thumb-num">${i + 1}</span>
               </button>
             `
@@ -1107,16 +1209,15 @@
     if (reset) {
       populateGuideFiltersWithCounts();
       const q = normText($('searchInput').value.trim());
-      const fHim = $('filterHimeneo') ? $('filterHimeneo').value : '';
       const fHab = $('filterHabitat') ? $('filterHabitat').value : '';
       const fZona = $('filterZona') ? $('filterZona').value : '';
+      const zQuery = $('filterZonaSearch') ? normText($('filterZonaSearch').value.trim()) : '';
       const fMes = $('filterMes') ? $('filterMes').value : '';
 
       guideFiltered = all.filter((s) => {
         if (!matchesChipAndQuery(s, currentFilter, q, true)) return false;
-        if (fHim && s.h !== fHim) return false;
         if (fHab && (!Array.isArray(s.hb) || !s.hb.includes(fHab))) return false;
-        if (fZona && !matchesZoneFilter(s, fZona)) return false;
+        if (!matchesAnyLocation(s, fZona, zQuery)) return false;
         if (fMes && !matchesMonthFilter(s, fMes)) return false;
         return true;
       });
@@ -1146,14 +1247,8 @@
       const tm = toxMeta(s.tox);
       const mainName = lang === 'ca' ? (s.ca || s.es || s.sci) : (s.es || s.ca || s.sci);
       const seasonStr = formatMonthsCompact(s.ep);
-      const zoneStr = Array.isArray(s.z) && s.z.length
-        ? s.z.slice(0, 2).map((zk) => t.zonesShort[zk] || zk).join(', ') + (s.z.length > 2 ? '…' : '')
-        : '';
-      const metaParts = [];
-      if (seasonStr) metaParts.push(`📅 ${seasonStr}`);
-      if (zoneStr) metaParts.push(`📍 ${zoneStr}`);
-      const metaHtml = metaParts.length
-        ? `<p class="guide-meta-line">${escapeHtml(metaParts.join(' · '))}</p>`
+      const metaHtml = seasonStr
+        ? `<p class="guide-meta-line">📅 ${escapeHtml(seasonStr)}</p>`
         : '';
 
       const div = document.createElement('div');
@@ -1252,8 +1347,59 @@
       const rm = e.target.closest('[data-remove-idx]');
       if (rm) {
         removePhotoAt(Number(rm.dataset.removeIdx));
+        return;
+      }
+      const cr = e.target.closest('[data-crop-idx]');
+      if (cr) {
+        openCropModal(Number(cr.dataset.cropIdx));
       }
     });
+
+    // Interaccion del modal de encuadre manual (tactil + raton)
+    const cropVp = $('cropViewport');
+    if (cropVp) {
+      cropVp.addEventListener('pointerdown', (e) => {
+        if (!cropState) return;
+        cropState.dragging = true;
+        cropState.startX = e.clientX;
+        cropState.startY = e.clientY;
+        cropState.origOffX = cropState.offsetX;
+        cropState.origOffY = cropState.offsetY;
+        cropVp.setPointerCapture(e.pointerId);
+      });
+      cropVp.addEventListener('pointermove', (e) => {
+        if (!cropState || !cropState.dragging) return;
+        const rect = cropVp.getBoundingClientRect();
+        const scalePx = CROP_VIEW / Math.max(rect.width, 1);
+        cropState.offsetX = cropState.origOffX + (e.clientX - cropState.startX) * scalePx;
+        cropState.offsetY = cropState.origOffY + (e.clientY - cropState.startY) * scalePx;
+        drawCropPreview();
+      });
+      const stopDrag = () => {
+        if (cropState) cropState.dragging = false;
+      };
+      cropVp.addEventListener('pointerup', stopDrag);
+      cropVp.addEventListener('pointercancel', stopDrag);
+    }
+
+    const updateZoom = (val) => {
+      if (!cropState) return;
+      cropState.zoom = Math.max(1, Math.min(3.5, Number(val) || 1));
+      $('cropZoomRange').value = String(cropState.zoom);
+      drawCropPreview();
+    };
+    $('cropZoomRange').addEventListener('input', (e) => updateZoom(e.target.value));
+    $('cropZoomIn').addEventListener('click', () => updateZoom((cropState ? cropState.zoom : 1) + 0.25));
+    $('cropZoomOut').addEventListener('click', () => updateZoom((cropState ? cropState.zoom : 1) - 0.25));
+    $('cropReset').addEventListener('click', () => {
+      if (!cropState) return;
+      cropState.zoom = 1;
+      cropState.offsetX = 0;
+      cropState.offsetY = 0;
+      $('cropZoomRange').value = '1';
+      drawCropPreview();
+    });
+    $('cropApply').addEventListener('click', applyManualCrop);
 
     function resetPills(containerId, key) {
       answers[key] = 'desconocido';
@@ -1266,6 +1412,8 @@
     function volverAlInicio() {
       $('detailModal').classList.add('hidden');
       $('compareModal').classList.add('hidden');
+      $('cropModal').classList.add('hidden');
+      cropState = null;
       $('tabIdentificar').classList.add('active');
       $('tabGuia').classList.remove('active');
       $('viewIdentificar').classList.add('active');
@@ -1299,7 +1447,7 @@
       bar.style.width = '5%';
 
       try {
-        const imgEls = await Promise.all(userPhotos.map((u) => cargarImagenDesdeDataUrl(u)));
+        const imgEls = await Promise.all(userPhotos.map((item) => cargarImagenDesdeDataUrl(item.cropped)));
         const res = await window.SetasMotor.identificar(imgEls, answers, (pct, key, meta) => {
           bar.style.width = `${pct}%`;
           const entry = I18N[lang][key];
@@ -1328,11 +1476,7 @@
           provPath.classList.add('selected-prov');
           const tip = box.querySelector('.iberia-prov-tip');
           if (tip) {
-            const pname = provPath.dataset.provName || '';
-            const lvl = provPath.dataset.provLevel || 'none';
-            const t = I18N[lang];
-            const statusTxt = lvl === 'freq' ? t.provFreq : (lvl === 'occ' ? t.provOcc : t.provNone);
-            tip.textContent = `📍 ${pname} · ${statusTxt}`;
+            tip.textContent = provPath.dataset.provName || '';
           }
         }
         return;
@@ -1374,9 +1518,21 @@
     });
 
     $('searchInput').addEventListener('input', () => renderGuide(true));
-    $('filterHimeneo').addEventListener('change', () => renderGuide(true));
     $('filterHabitat').addEventListener('change', () => renderGuide(true));
-    if ($('filterZona')) $('filterZona').addEventListener('change', () => renderGuide(true));
+    if ($('filterZonaSearch')) {
+      $('filterZonaSearch').addEventListener('input', () => {
+        if ($('filterZona')) $('filterZona').value = '';
+        renderGuide(true);
+      });
+    }
+    if ($('filterZona')) {
+      $('filterZona').addEventListener('change', () => {
+        if (!$('filterZona').value && $('filterZonaSearch')) {
+          $('filterZonaSearch').value = '';
+        }
+        renderGuide(true);
+      });
+    }
     if ($('filterMes')) $('filterMes').addEventListener('change', () => renderGuide(true));
     $('filterChips').addEventListener('click', (e) => {
       const ch = e.target.closest('.chip');
@@ -1391,9 +1547,12 @@
     const closeModals = () => {
       $('detailModal').classList.add('hidden');
       $('compareModal').classList.add('hidden');
+      $('cropModal').classList.add('hidden');
+      cropState = null;
     };
     $('detailClose').addEventListener('click', closeModals);
     $('compareClose').addEventListener('click', closeModals);
+    $('cropClose').addEventListener('click', closeModals);
     document.querySelectorAll('.modal-backdrop').forEach((b) => b.addEventListener('click', closeModals));
 
     applyLang();

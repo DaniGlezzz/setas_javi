@@ -193,10 +193,12 @@
           <button type="button" class="chip" data-filter="Muy tóxica" data-i18n="toxMuyToxica">Muy tóxica</button>
         </div>
         <div class="guide-selects">
-          <select id="filterHimeneo" class="guide-select" aria-label="Himenio"></select>
           <select id="filterHabitat" class="guide-select" aria-label="Hábitat"></select>
+          <select id="filterMes" class="guide-select" aria-label="Estación del año"></select>
+        </div>
+        <div class="guide-zone-row">
+          <input id="filterZonaSearch" class="zone-search-input" type="search" placeholder="Buscar provincia o zona...">
           <select id="filterZona" class="guide-select" aria-label="Zona o provincia"></select>
-          <select id="filterMes" class="guide-select" aria-label="Época del año"></select>
         </div>
         <p id="guideCount" class="guide-count"></p>
       </div>
@@ -227,6 +229,29 @@
       <button id="btnModalHome" class="btn btn-primary btn-home-modal" type="button">
         🏠 <span data-i18n="backHome">Volver al menú de inicio</span>
       </button>
+    </div>
+  </div>
+
+  <!-- MODAL ENCUADRE MANUAL DE FOTO -->
+  <div id="cropModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content crop-content">
+      <button id="cropClose" class="modal-close" type="button" aria-label="Cerrar">✕</button>
+      <h3 data-i18n="cropTitle">Encuadrar la seta</h3>
+      <p class="hint crop-hint" data-i18n="cropHint">Arrastra la imagen y ajusta el zoom para centrar la seta dentro del cuadrado.</p>
+      <div id="cropViewport" class="crop-viewport">
+        <canvas id="cropCanvas" width="320" height="320"></canvas>
+        <div class="crop-grid-overlay" aria-hidden="true"></div>
+      </div>
+      <div class="crop-zoom-row">
+        <button id="cropZoomOut" class="btn btn-outline crop-zoom-btn" type="button" aria-label="Alejar">−</button>
+        <input id="cropZoomRange" type="range" min="1" max="3.5" step="0.05" value="1">
+        <button id="cropZoomIn" class="btn btn-outline crop-zoom-btn" type="button" aria-label="Acercar">+</button>
+      </div>
+      <div class="crop-actions">
+        <button id="cropReset" class="btn btn-outline btn-sm" type="button" data-i18n="cropReset">Restablecer</button>
+        <button id="cropApply" class="btn btn-primary btn-sm" type="button" data-i18n="cropApply">✓ Aplicar encuadre</button>
+      </div>
     </div>
   </div>
 
